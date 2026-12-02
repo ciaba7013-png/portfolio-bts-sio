@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Portfolio #5 — Plan d'adressage IPv4 (VLSM)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* Style commun du portfolio : bandeau bleu ciel, panneaux clairs, encre #10223a, orange pour les alertes */
+:root{color-scheme:light dark;
+  --bg:light-dark(#f4f8fb,#0b1726);--surface:light-dark(#fff,#10223a);--ink:light-dark(#10223a,#e8f1fa);
+  --soft:light-dark(#4a5d75,#9fb3c8);--line:light-dark(#d6e4ef,#21405f);--card:light-dark(#eef6fc,#132b46);
+  --sky:#4fb3e8;--accent:light-dark(#1f8fcf,#4fb3e8);--band:light-dark(#4fb3e8,#123552);
+  --ok:light-dark(#1d8a52,#4cc98a);--mid:light-dark(#b86e00,#ffb347);--bad:light-dark(#d0461b,#ff8a4c);
+  --mono:"JetBrains Mono",ui-monospace,Menlo,monospace}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Outfit,Inter,sans-serif;line-height:1.1;text-wrap:balance;margin:0}
+h2{font-size:20px}
+.top{background:var(--band);color:#10223a;padding:clamp(24px,4vw,48px) max(5vw,16px)}
+:root[data-theme=dark] .top{color:#e8f1fa}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .top{color:#e8f1fa}}
+.top .eb{font-size:14px;font-weight:600;opacity:.85}
+.top h1{font-size:clamp(30px,5vw,46px);font-weight:700;margin:6px 0 10px}
+.top p{max-width:66ch;margin:0;font-size:17px}
+.wrap{max-width:1120px;margin:0 auto}
+main{padding:clamp(20px,3vw,40px) max(5vw,16px);display:grid;gap:20px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:clamp(16px,2.4vw,24px);display:grid;gap:14px;align-content:start}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start}
+@media(max-width:760px){.cols{grid-template-columns:minmax(0,1fr)}}
+label{font-weight:600;font-size:14px;display:grid;gap:6px}
+input,select,textarea{font:16px Inter,sans-serif;padding:11px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);width:100%}
+textarea{resize:vertical;min-height:90px}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+button{font:600 15px Inter,sans-serif;min-height:44px;padding:0 18px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer}
+button.primary{background:#10223a;border-color:#10223a;color:#fff}
+:root[data-theme=dark] button.primary{background:var(--sky);border-color:var(--sky);color:#10223a}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) button.primary{background:var(--sky);border-color:var(--sky);color:#10223a}}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.pill{display:inline-block;font:600 12.5px Inter,sans-serif;padding:3px 10px;border-radius:99px;white-space:nowrap;background:var(--card)}
+.pill.ok{color:var(--ok)}.pill.mid{color:var(--mid)}.pill.bad{color:var(--bad)}
+.big{font:700 clamp(40px,7vw,64px)/1 Outfit,sans-serif;font-variant-numeric:tabular-nums}
+.soft{color:var(--soft);font-size:14px;margin:0}
+code,.mono{font-family:var(--mono);font-size:.92em;overflow-wrap:anywhere}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14.5px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--soft);font-weight:600}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+details.about{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:0 20px}
+details.about summary{cursor:pointer;font:600 19px Outfit,sans-serif;padding:16px 0;min-height:44px}
+.about-body{display:grid;gap:6px;padding-bottom:18px;max-width:75ch}
+.about-body h3{font-size:16px;margin-top:12px}.about-body p,.about-body ul{margin:0}.about-body ul{padding-left:20px}
+a{color:var(--accent);text-underline-offset:3px}
+footer{text-align:center;color:var(--soft);font-size:14px;padding:8px 16px 28px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+.info{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.info div{background:var(--card);border-radius:10px;padding:10px 12px}
+.info span{display:block;font-size:13px;color:var(--soft)}
+.info b{font:600 16px var(--mono);overflow-wrap:anywhere}
+.need{display:grid;grid-template-columns:minmax(0,1fr) 110px 44px;gap:8px;align-items:center}
+.need button{padding:0;font-size:20px}
+.usage{height:30px;display:flex;border-radius:8px;overflow:hidden;background:var(--card)}
+.usage div{height:100%;border-right:2px solid var(--surface);display:grid;place-content:center;font-size:12px;font-weight:600;color:#10223a;overflow:hidden;white-space:nowrap}
+#plan td.mono{white-space:nowrap}
+@media(max-width:440px){.info{grid-template-columns:minmax(0,1fr)}}
+.err{color:var(--bad);font-weight:600;margin:0}
+@media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding:8px 0;border-bottom:1px solid var(--line)}.stack td{border:0;padding:3px 0;display:grid;grid-template-columns:8.5em minmax(0,1fr);text-align:left}.stack td::before{content:attr(data-l);color:var(--soft);font-size:13px}}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <div class="eb">Portfolio #5 · Réseau (SISR)</div>
+  <h1>Plan d'adressage IPv4 (VLSM)</h1>
+  <p>Donne un réseau et les besoins de chaque service : l'outil découpe le réseau en sous-réseaux de la bonne taille (méthode VLSM) et donne masque, plage d'adresses et broadcast pour chacun.</p>
+</div></header>
+<main class="wrap">
+<div class="cols">
+  <section class="panel" aria-labelledby="t1">
+    <h2 id="t1">Réseau de départ</h2>
+    <label>Adresse réseau / préfixe
+      <input id="reseau" class="mono" value="192.168.10.0/24" spellcheck="false" autocomplete="off">
+    </label>
+    <p class="err" id="err1" role="alert" hidden></p>
+    <div class="info" id="info"></div>
+  </section>
+  <section class="panel" aria-labelledby="t2">
+    <h2 id="t2">Besoins par service</h2>
+    <p class="soft">Nombre de machines (hôtes) dans chaque sous-réseau, routeur compris.</p>
+    <div id="besoins" style="display:grid;gap:8px"></div>
+    <div class="row"><button id="ajout" type="button">+ Ajouter un service</button><button class="primary" id="calc" type="button">Calculer le plan</button></div>
+  </section>
+</div>
+
+<section class="panel" aria-labelledby="t3" aria-live="polite">
+  <h2 id="t3">Plan d'adressage</h2>
+  <div class="usage" id="usage" aria-hidden="true"></div>
+  <p class="soft" id="resume"></p>
+  <p class="err" id="err2" role="alert" hidden></p>
+  <div class="scroll"><table class="stack" id="plan"></table></div>
+</section>
+<details class="about">
+  <summary>À propos de ce projet</summary>
+  <div class="about-body">
+<h3>Ce que fait l'appli</h3>
+<p>Elle calcule les informations d'un réseau IPv4 (masque, nombre d'hôtes, broadcast, type public ou privé), puis réalise un découpage VLSM : les services sont triés du plus grand au plus petit, et chacun reçoit le plus petit sous-réseau qui suffit. On évite ainsi de gaspiller des adresses.</p>
+<h3>L'actu qui l'a inspirée</h3>
+<p>Les adresses IPv4 sont épuisées et deviennent chères : un article du 18 novembre 2026 rappelle la rareté de l'IPv4 en France face à la montée de l'IPv6. Bien découper ses plages d'adresses reste donc une compétence de base en entreprise. <a href="https://www.ip-dediee.com/actualites/ipv6-france-ip-dediee.html">ip-dediee.com</a></p>
+<h3>Technos et notions</h3>
+<ul><li>Adresse IPv4 stockée comme un entier de 32 bits, opérations bit à bit (<code>&amp;</code>, <code>|</code>, <code>~</code>, <code>&gt;&gt;&gt;</code>)</li><li>Masque, CIDR, adresse réseau, broadcast, plages privées (RFC 1918)</li><li>Algorithme VLSM : tri, puis arrondi à la puissance de 2 supérieure</li><li>Création dynamique de formulaires et de tableaux avec le DOM</li></ul>
+<h3>Compétences BTS SIO montrées</h3>
+<ul><li>SISR : concevoir un plan d'adressage pour une entreprise</li><li>SLAM : traduire un algorithme en code clair</li></ul>
+<h3>Améliorations possibles</h3>
+<ul><li>Exporter le plan en CSV pour la documentation réseau</li><li>Ajouter un numéro de VLAN par service</li><li>Générer les commandes de configuration Cisco (interfaces et DHCP)</li></ul>
+  </div>
+</details>
+</main>
+<footer>Portfolio #5 · Daniel Ciaba · BTS SIO</footer>
+<script>
+"use strict";
+{
+const $ = id => document.getElementById(id);
+
+// --- Conversions -----------------------------------------------------------
+// « 192.168.10.0 » -> entier de 32 bits (>>> 0 force un entier non signé)
+function ipVersEntier(txt) {
+  const p = txt.trim().split(".");
+  if (p.length !== 4 || p.some(x => !/^\d{1,3}$/.test(x) || +x > 255)) throw new Error("Adresse IPv4 invalide : 4 nombres de 0 à 255 séparés par des points.");
+  return p.reduce((acc, x) => ((acc << 8) | +x) >>> 0, 0);
+}
+const entierVersIp = n => [24, 16, 8, 0].map(d => (n >>> d) & 255).join(".");
+const masque = cidr => cidr === 0 ? 0 : (0xFFFFFFFF << (32 - cidr)) >>> 0;
+const taille = cidr => 2 ** (32 - cidr);   // nombre total d'adresses du bloc
+
+function lireReseau(txt) {
+  const [ip, c] = txt.split("/");
+  if (c === undefined || !/^\d{1,2}$/.test(c) || +c > 30) throw new Error("Ajoute un préfixe entre /0 et /30, par exemple 192.168.10.0/24.");
+  const cidr = +c, base = ipVersEntier(ip);
+  return { cidr, reseau: (base & masque(cidr)) >>> 0, corrige: ((base & masque(cidr)) >>> 0) !== base };
+}
+
+function typeAdresse(n) {
+  const a = n >>> 24, b = (n >>> 16) & 255;
+  if (a === 10 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168)) return "Privée (RFC 1918)";
+  if (a === 127) return "Bouclage";
+  if (a === 169 && b === 254) return "Lien local (APIPA)";
+  if (a >= 224) return "Multicast / réservée";
+  return "Publique";
+}
+
+// --- Saisie des besoins ------------------------------------------------------
+const DEPART = [["Wi-Fi invités", 100], ["Administration", 50], ["Comptabilité", 20], ["Serveurs", 10], ["Lien entre routeurs", 2]];
+function ajouterBesoin(nom = "", hotes = 10) {
+  const ligne = document.createElement("div");
+  ligne.className = "need";
+  ligne.innerHTML = '<input aria-label="Nom du service"><input type="number" min="1" aria-label="Nombre d\'hôtes"><button type="button" aria-label="Supprimer ce service">×</button>';
+  const [iNom, iHotes, del] = ligne.children;
+  iNom.value = nom; iHotes.value = hotes;   // .value : le texte n'est jamais interprété comme du HTML
+  del.addEventListener("click", () => { ligne.remove(); calculer(); });
+  $("besoins").append(ligne);
+}
+
+// --- Calcul VLSM -------------------------------------------------------------
+function planVLSM(depart, besoins) {
+  const fin = depart.reseau + taille(depart.cidr);
+  let curseur = depart.reseau;
+  // 1. On trie du plus grand besoin au plus petit (sinon on crée des « trous » mal alignés)
+  const tries = [...besoins].sort((a, b) => b.hotes - a.hotes);
+  return tries.map(b => {
+    // 2. Plus petit bloc qui contient hôtes + adresse réseau + broadcast
+    let cidr = 30;
+    while (cidr > 0 && taille(cidr) - 2 < b.hotes) cidr--;
+    const debut = curseur;
+    curseur += taille(cidr);
+    if (curseur > fin) throw new Error(`Plus assez de place pour « ${b.nom} » : le réseau /${depart.cidr} est trop petit. Essaie un préfixe plus court (ex : /${depart.cidr - 1}).`);
+    return { ...b, cidr, reseau: debut, bcast: debut + taille(cidr) - 1, dispo: taille(cidr) - 2 };
+  });
+}
+
+function calculer() {
+  // Infos sur le réseau de départ
+  let dep;
+  try {
+    dep = lireReseau($("reseau").value);
+    $("err1").hidden = true;
+  } catch (e) { $("err1").textContent = e.message; $("err1").hidden = false; return; }
+  const infos = [
+    ["Adresse réseau", entierVersIp(dep.reseau) + "/" + dep.cidr], ["Masque", entierVersIp(masque(dep.cidr))],
+    ["Broadcast", entierVersIp(dep.reseau + taille(dep.cidr) - 1)], ["Hôtes utilisables", (taille(dep.cidr) - 2).toLocaleString("fr-FR")],
+    ["Type", typeAdresse(dep.reseau)], ["Masque inverse", entierVersIp(~masque(dep.cidr) >>> 0)],
+  ];
+  $("info").innerHTML = infos.map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`).join("");
+  if (dep.corrige) $("info").insertAdjacentHTML("beforeend", '<div><span>Note</span><b style="font-family:Inter;font-size:14px">Adresse corrigée vers le début du réseau</b></div>');
+
+  // Besoins saisis
+  const besoins = [...$("besoins").children].map(l => ({ nom: l.children[0].value.trim() || "Sans nom", hotes: Math.max(1, parseInt(l.children[1].value, 10) || 1) }));
+  let plan;
+  try { plan = planVLSM(dep, besoins); $("err2").hidden = true; }
+  catch (e) { $("err2").textContent = e.message; $("err2").hidden = false; $("plan").innerHTML = ""; $("usage").innerHTML = ""; $("resume").textContent = ""; return; }
+
+  // Tableau du plan
+  const tbody = document.createElement("tbody");
+  for (const s of plan) {
+    const tr = document.createElement("tr");
+    const cells = [["Service", s.nom], ["Besoin", s.hotes], ["Réseau", entierVersIp(s.reseau) + "/" + s.cidr], ["Masque", entierVersIp(masque(s.cidr))],
+      ["1re adresse", entierVersIp(s.reseau + 1)], ["Dernière", entierVersIp(s.bcast - 1)], ["Broadcast", entierVersIp(s.bcast)], ["Libres", s.dispo - s.hotes]];
+    cells.forEach(([l, v], i) => {
+      const td = document.createElement("td");
+      td.dataset.l = l; td.textContent = v;
+      if (i > 1) td.className = "mono";
+      tr.append(td);
+    });
+    tbody.append(tr);
+  }
+  $("plan").innerHTML = "<thead><tr><th>Service</th><th>Besoin</th><th>Réseau</th><th>Masque</th><th>1re adresse</th><th>Dernière</th><th>Broadcast</th><th>Libres</th></tr></thead>";
+  $("plan").append(tbody);
+
+  // Barre d'occupation du réseau de départ
+  const total = taille(dep.cidr);
+  const couleurs = ["#4fb3e8", "#ffb347", "#7ed6a5", "#c7a6f2", "#f59a9a", "#9fd3f0", "#f2d17a"];
+  const utilise = plan.reduce((s, p) => s + taille(p.cidr), 0);
+  $("usage").innerHTML = "";
+  plan.forEach((p, i) => {
+    const d = document.createElement("div");
+    d.style.width = (taille(p.cidr) / total * 100) + "%";
+    d.style.background = couleurs[i % couleurs.length];
+    d.textContent = p.nom; d.title = p.nom + " /" + p.cidr;
+    $("usage").append(d);
+  });
+  $("resume").textContent = `${plan.length} sous-réseaux, ${utilise} adresses attribuées sur ${total} (${Math.round(utilise / total * 100)} %). Il reste ${total - utilise} adresses pour la suite.`;
+}
+
+DEPART.forEach(([n, h]) => ajouterBesoin(n, h));
+$("ajout").addEventListener("click", () => ajouterBesoin("Nouveau service", 10));
+$("calc").addEventListener("click", calculer);
+$("reseau").addEventListener("change", calculer);
+$("besoins").addEventListener("change", calculer);
+calculer();
+}
+</script>
+</body>
+</html>

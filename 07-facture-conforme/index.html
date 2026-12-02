@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Portfolio #7 — Facture conforme 2026</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* Style commun du portfolio : bandeau bleu ciel, panneaux clairs, encre #10223a, orange pour les alertes */
+:root{color-scheme:light dark;
+  --bg:light-dark(#f4f8fb,#0b1726);--surface:light-dark(#fff,#10223a);--ink:light-dark(#10223a,#e8f1fa);
+  --soft:light-dark(#4a5d75,#9fb3c8);--line:light-dark(#d6e4ef,#21405f);--card:light-dark(#eef6fc,#132b46);
+  --sky:#4fb3e8;--accent:light-dark(#1f8fcf,#4fb3e8);--band:light-dark(#4fb3e8,#123552);
+  --ok:light-dark(#1d8a52,#4cc98a);--mid:light-dark(#b86e00,#ffb347);--bad:light-dark(#d0461b,#ff8a4c);
+  --mono:"JetBrains Mono",ui-monospace,Menlo,monospace}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Outfit,Inter,sans-serif;line-height:1.1;text-wrap:balance;margin:0}
+h2{font-size:20px}
+.top{background:var(--band);color:#10223a;padding:clamp(24px,4vw,48px) max(5vw,16px)}
+:root[data-theme=dark] .top{color:#e8f1fa}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .top{color:#e8f1fa}}
+.top .eb{font-size:14px;font-weight:600;opacity:.85}
+.top h1{font-size:clamp(30px,5vw,46px);font-weight:700;margin:6px 0 10px}
+.top p{max-width:66ch;margin:0;font-size:17px}
+.wrap{max-width:1120px;margin:0 auto}
+main{padding:clamp(20px,3vw,40px) max(5vw,16px);display:grid;gap:20px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:clamp(16px,2.4vw,24px);display:grid;gap:14px;align-content:start}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start}
+@media(max-width:760px){.cols{grid-template-columns:minmax(0,1fr)}}
+label{font-weight:600;font-size:14px;display:grid;gap:6px}
+input,select,textarea{font:16px Inter,sans-serif;padding:11px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);width:100%}
+textarea{resize:vertical;min-height:90px}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+button{font:600 15px Inter,sans-serif;min-height:44px;padding:0 18px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer}
+button.primary{background:#10223a;border-color:#10223a;color:#fff}
+:root[data-theme=dark] button.primary{background:var(--sky);border-color:var(--sky);color:#10223a}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) button.primary{background:var(--sky);border-color:var(--sky);color:#10223a}}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.pill{display:inline-block;font:600 12.5px Inter,sans-serif;padding:3px 10px;border-radius:99px;white-space:nowrap;background:var(--card)}
+.pill.ok{color:var(--ok)}.pill.mid{color:var(--mid)}.pill.bad{color:var(--bad)}
+.big{font:700 clamp(40px,7vw,64px)/1 Outfit,sans-serif;font-variant-numeric:tabular-nums}
+.soft{color:var(--soft);font-size:14px;margin:0}
+code,.mono{font-family:var(--mono);font-size:.92em;overflow-wrap:anywhere}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14.5px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--soft);font-weight:600}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+details.about{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:0 20px}
+details.about summary{cursor:pointer;font:600 19px Outfit,sans-serif;padding:16px 0;min-height:44px}
+.about-body{display:grid;gap:6px;padding-bottom:18px;max-width:75ch}
+.about-body h3{font-size:16px;margin-top:12px}.about-body p,.about-body ul{margin:0}.about-body ul{padding-left:20px}
+a{color:var(--accent);text-underline-offset:3px}
+footer{text-align:center;color:var(--soft);font-size:14px;padding:8px 16px 28px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+.lines{display:grid;gap:8px}
+.line{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) minmax(0,1fr) 40px;gap:6px;align-items:center;padding-bottom:8px;border-bottom:1px solid var(--line)}
+.line input:first-child{grid-column:1/-1}
+.line input,.line select{padding:9px 8px;font-size:15px}
+.line button{padding:0;font-size:18px;min-height:40px}
+fieldset{border:1px solid var(--line);border-radius:12px;padding:12px;display:grid;gap:10px;margin:0}
+legend{font-weight:600;padding:0 6px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+@media(max-width:480px){.two{grid-template-columns:minmax(0,1fr)}}
+.paper{background:#fff;color:#10223a;border-radius:12px;padding:clamp(16px,3vw,28px);box-shadow:0 10px 30px rgba(16,34,58,.12);display:grid;gap:14px;font-size:14px}
+.paper h3{font-size:26px}
+.paper .soft{color:#4a5d75}
+.paper table th{color:#4a5d75}.paper td,.paper th{border-color:#d6e4ef}
+.parties{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+.tot{justify-self:end;min-width:240px}.tot td{padding:4px 8px}.tot tr:last-child td{font-weight:700;font-size:17px;border-top:2px solid #10223a}
+ul.checks{list-style:none;margin:0;padding:0;display:grid;gap:6px;font-size:14.5px}
+.checks li::before{content:attr(data-i);display:inline-grid;place-content:center;width:20px;height:20px;border-radius:50%;margin-right:8px;color:#fff;font-size:11px;font-weight:700;background:var(--ok)}
+.checks li.ko::before{background:var(--bad)}
+.new{font-size:11.5px;font-weight:700;color:var(--accent);margin-left:6px}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <div class="eb">Portfolio #7 · Développement web · Gestion</div>
+  <h1>Facture conforme 2026</h1>
+  <p>Remplis une facture pour une petite entreprise : l'outil calcule les totaux et la TVA par taux, affiche un aperçu propre et vérifie les mentions obligatoires, y compris les nouvelles de la réforme de la facturation électronique.</p>
+</div></header>
+<main class="wrap">
+<div class="cols">
+  <form class="panel" id="form" aria-labelledby="t1">
+    <h2 id="t1">Saisie</h2>
+    <fieldset><legend>Ton entreprise</legend>
+      <div class="two"><label>Nom<input data-k="eNom" value="Atelier Durand Peinture"></label><label>SIREN<input data-k="eSiren" value="912345675" inputmode="numeric"></label></div>
+      <label>Adresse<input data-k="eAdr" value="12 rue des Lilas, 78290 Croissy-sur-Seine"></label>
+      <label>N° de TVA intracommunautaire<input data-k="eTva" value="FR65912345675"></label>
+    </fieldset>
+    <fieldset><legend>Client</legend>
+      <div class="two"><label>Nom<input data-k="cNom" value="Boulangerie Martin SARL"></label><label>SIREN du client<input data-k="cSiren" value="" placeholder="9 chiffres" inputmode="numeric"></label></div>
+      <label>Adresse de facturation<input data-k="cAdr" value="3 place de l'Église, 78400 Chatou"></label>
+      <label>Adresse de livraison (si différente)<input data-k="cLiv" value=""></label>
+    </fieldset>
+    <fieldset><legend>Facture</legend>
+      <div class="two"><label>Numéro<input data-k="num" value="F-2026-0042"></label><label>Date<input data-k="date" type="date"></label></div>
+      <div class="two"><label>Catégorie de l'opération<select data-k="cat"><option>Prestation de services</option><option>Livraison de biens</option><option>Mixte (biens et services)</option></select></label>
+        <label>Paiement sous (jours)<input data-k="delai" type="number" min="0" value="30"></label></div>
+      <label style="display:flex;gap:8px;align-items:center;font-weight:500"><input data-k="debits" type="checkbox" style="width:auto"> TVA payée d'après les débits (option)</label>
+    </fieldset>
+    <fieldset><legend>Lignes</legend>
+      <div class="lines" id="lines"></div>
+      <button type="button" id="addLine">+ Ajouter une ligne</button>
+    </fieldset>
+  </form>
+
+  <div style="display:grid;gap:20px;position:sticky;top:12px">
+    <section class="paper" id="paper" aria-label="Aperçu de la facture"></section>
+    <section class="panel" aria-labelledby="t3">
+      <h2 id="t3">Mentions obligatoires</h2>
+      <ul class="checks" id="checks"></ul>
+      <div class="row"><button id="json" type="button">Copier les données (JSON)</button><span id="ok" class="soft" aria-live="polite"></span></div>
+      <p class="soft">Une vraie facture électronique passe par une plateforme agréée dans un format structuré (Factur-X, UBL ou CII). Cet outil prépare et vérifie les données, il ne remplace pas cette plateforme.</p>
+    </section>
+  </div>
+</div>
+<details class="about">
+  <summary>À propos de ce projet</summary>
+  <div class="about-body">
+<h3>Ce que fait l'appli</h3>
+<p>Elle génère l'aperçu d'une facture à partir d'un formulaire : lignes de produits ou de services, calcul du total HT, de la TVA par taux (20 %, 10 %, 5,5 %, 0 %) et du TTC, date d'échéance. Elle vérifie en direct les mentions obligatoires et exporte les données au format JSON, la base d'une facture structurée.</p>
+<h3>L'actu qui l'a inspirée</h3>
+<p>La réforme de la facturation électronique est entrée en vigueur le 1er septembre 2026 : toutes les entreprises doivent pouvoir recevoir des factures électroniques, et les PME et micro-entreprises devront les émettre à partir du 1er septembre 2027, avec de nouvelles mentions (SIREN du client, catégorie de l'opération, adresse de livraison, option TVA sur les débits). <a href="https://entreprendre.service-public.gouv.fr/actualites/A18953">Service Public Entreprendre</a></p>
+<h3>Technos et notions</h3>
+<ul><li>Formulaire dynamique (ajout et suppression de lignes) et aperçu mis à jour en direct</li><li>Calculs monétaires en centimes pour éviter les erreurs d'arrondi des nombres à virgule</li><li>Formatage avec <code>Intl.NumberFormat</code> (euros) et dates</li><li>Validation (SIREN à 9 chiffres avec la clé de Luhn) et export JSON</li></ul>
+<h3>Compétences BTS SIO montrées</h3>
+<ul><li>SLAM : développer une application de gestion répondant à un besoin métier</li><li>Bloc 1 : prendre en compte une évolution réglementaire dans le système d'information</li></ul>
+<h3>Améliorations possibles</h3>
+<ul><li>Générer un vrai PDF de la facture avec une bibliothèque comme jsPDF</li><li>Numéroter les factures automatiquement et garder un historique</li><li>Ajouter les acomptes et les remises</li></ul>
+  </div>
+</details>
+</main>
+<footer>Portfolio #7 · Daniel Ciaba · BTS SIO</footer>
+<script>
+"use strict";
+{
+const $ = id => document.getElementById(id);
+const euros = new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR" });
+const TAUX = [20, 10, 5.5, 0];
+const champs = () => Object.fromEntries([...document.querySelectorAll("[data-k]")].map(el => [el.dataset.k, el.type === "checkbox" ? el.checked : el.value.trim()]));
+
+// Échappe le texte saisi avant de l'insérer dans l'aperçu (protection XSS)
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+// SIREN : 9 chiffres + clé de Luhn (même algorithme que les cartes bancaires)
+function sirenValide(s) {
+  if (!/^\d{9}$/.test(s)) return false;
+  let somme = 0;
+  [...s].forEach((c, i) => { let d = +c; if (i % 2 === 1) { d *= 2; if (d > 9) d -= 9; } somme += d; });
+  return somme % 10 === 0;
+}
+
+function ajouterLigne(des = "", qte = 1, pu = 0, taux = 20) {
+  const l = document.createElement("div");
+  l.className = "line";
+  l.innerHTML = `<input aria-label="Désignation" placeholder="Désignation"><input type="number" min="0" step="any" aria-label="Quantité"><input type="number" min="0" step="0.01" aria-label="Prix unitaire HT"><select aria-label="Taux de TVA">${TAUX.map(t => `<option value="${t}">${String(t).replace(".", ",")} %</option>`).join("")}</select><button type="button" aria-label="Supprimer la ligne">×</button>`;
+  const [d, q, p, t, x] = l.children;
+  d.value = des; q.value = qte; p.value = pu; t.value = taux;
+  x.addEventListener("click", () => { l.remove(); maj(); });
+  $("lines").append(l);
+}
+
+function lignes() {
+  return [...$("lines").children].map(l => {
+    const [d, q, p, t] = l.children;
+    // On calcule en centimes (entiers) pour éviter 0.1 + 0.2 = 0.30000000000000004
+    const htCts = Math.round((parseFloat(q.value) || 0) * (parseFloat(p.value) || 0) * 100);
+    return { des: d.value.trim(), qte: parseFloat(q.value) || 0, pu: parseFloat(p.value) || 0, taux: parseFloat(t.value), htCts };
+  });
+}
+
+function maj() {
+  const f = champs(), L = lignes();
+  const date = f.date ? new Date(f.date) : new Date();
+  const echeance = new Date(date.getTime() + (parseInt(f.delai, 10) || 0) * 86400000);
+  const fmtDate = d => d.toLocaleDateString("fr-FR");
+
+  // Totaux : TVA calculée par taux puis arrondie
+  const parTaux = {};
+  L.forEach(l => { parTaux[l.taux] = (parTaux[l.taux] || 0) + l.htCts; });
+  const tva = Object.entries(parTaux).map(([t, ht]) => ({ t: +t, ht, tva: Math.round(ht * t / 100) }));
+  const totalHT = L.reduce((s, l) => s + l.htCts, 0);
+  const totalTVA = tva.reduce((s, x) => s + x.tva, 0);
+  const e = c => euros.format(c / 100);
+
+  $("paper").innerHTML = `
+    <div class="row" style="justify-content:space-between;align-items:start"><div><h3>Facture</h3><div class="soft">N° ${esc(f.num)} · ${fmtDate(date)}</div></div>
+      <div class="soft" style="text-align:right">${esc(f.cat)}${f.debits ? "<br>Option pour le paiement de la TVA d'après les débits" : ""}</div></div>
+    <div class="parties">
+      <div><strong>${esc(f.eNom)}</strong><br>${esc(f.eAdr)}<br>SIREN ${esc(f.eSiren)}<br>TVA ${esc(f.eTva)}</div>
+      <div><strong>${esc(f.cNom)}</strong><br>${esc(f.cAdr)}${f.cSiren ? "<br>SIREN " + esc(f.cSiren) : ""}${f.cLiv ? "<br>Livraison : " + esc(f.cLiv) : ""}</div>
+    </div>
+    <div class="scroll"><table><thead><tr><th>Désignation</th><th class="n">Qté</th><th class="n">PU HT</th><th class="n">TVA</th><th class="n">Total HT</th></tr></thead><tbody>
+      ${L.map(l => `<tr><td>${esc(l.des) || "<em>—</em>"}</td><td class="n">${l.qte.toLocaleString("fr-FR")}</td><td class="n">${euros.format(l.pu)}</td><td class="n">${String(l.taux).replace(".", ",")} %</td><td class="n">${e(l.htCts)}</td></tr>`).join("")}
+    </tbody></table></div>
+    <table class="tot"><tbody>
+      <tr><td>Total HT</td><td class="n">${e(totalHT)}</td></tr>
+      ${tva.map(x => `<tr><td>TVA ${String(x.t).replace(".", ",")} % (base ${e(x.ht)})</td><td class="n">${e(x.tva)}</td></tr>`).join("")}
+      <tr><td>Total TTC</td><td class="n">${e(totalHT + totalTVA)}</td></tr>
+    </tbody></table>
+    <div class="soft">À payer avant le ${fmtDate(echeance)}. Pénalités de retard : 3 fois le taux d'intérêt légal. Indemnité forfaitaire pour frais de recouvrement : 40 €.</div>`;
+
+  // Vérification des mentions (« new » = nouvelle mention de la réforme)
+  const verifs = [
+    [f.num, "Numéro de facture unique"], [f.date, "Date d'émission"],
+    [f.eNom && f.eAdr, "Nom et adresse du vendeur"], [sirenValide(f.eSiren), "SIREN du vendeur valide (9 chiffres + clé)"],
+    [/^FR\d{11}$/.test(f.eTva.replace(/\s/g, "")), "N° de TVA intracommunautaire du vendeur"],
+    [f.cNom && f.cAdr, "Nom et adresse du client"],
+    [sirenValide(f.cSiren), "SIREN du client valide", true],
+    [f.cat, "Catégorie de l'opération (biens, services ou mixte)", true],
+    [true, "Adresse de livraison si différente (facultatif ici)", true],
+    [L.length && L.every(l => l.des && l.qte > 0), "Chaque ligne a une désignation et une quantité"],
+    [true, "Taux et montant de TVA par taux"], [true, "Date d'échéance et pénalités de retard"],
+  ];
+  $("checks").innerHTML = verifs.map(([ok, txt, nouv]) => `<li class="${ok ? "" : "ko"}" data-i="${ok ? "✓" : "!"}">${txt}${nouv ? '<span class="new">NOUVEAU</span>' : ""}</li>`).join("");
+
+  // Données structurées, prêtes à être copiées
+  window.__facture = { numero: f.num, date: date.toISOString().slice(0, 10), echeance: echeance.toISOString().slice(0, 10), categorie: f.cat, tvaSurDebits: f.debits,
+    vendeur: { nom: f.eNom, siren: f.eSiren, tva: f.eTva, adresse: f.eAdr }, client: { nom: f.cNom, siren: f.cSiren, adresse: f.cAdr, livraison: f.cLiv || null },
+    lignes: L.map(l => ({ designation: l.des, quantite: l.qte, prixUnitaireHT: l.pu, tauxTVA: l.taux, totalHT: l.htCts / 100 })),
+    totaux: { ht: totalHT / 100, tva: totalTVA / 100, ttc: (totalHT + totalTVA) / 100 } };
+}
+
+$("json").addEventListener("click", () => {
+  navigator.clipboard?.writeText(JSON.stringify(window.__facture, null, 2))
+    .then(() => { $("ok").textContent = "Copié dans le presse-papiers."; }).catch(() => { $("ok").textContent = "Copie impossible ici."; });
+});
+document.querySelector('[data-k="date"]').value = new Date().toISOString().slice(0, 10);
+ajouterLigne("Peinture murale salle de vente (45 m²)", 45, 28, 20);
+ajouterLigne("Fourniture peinture lessivable", 6, 42.5, 20);
+ajouterLigne("Déplacement", 1, 35, 20);
+$("addLine").addEventListener("click", () => { ajouterLigne(); maj(); });
+$("form").addEventListener("input", maj);
+$("form").addEventListener("change", maj);
+maj();
+}
+</script>
+</body>
+</html>

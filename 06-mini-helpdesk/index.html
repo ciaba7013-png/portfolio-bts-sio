@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Portfolio #6 — Mini helpdesk : gestion de tickets</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* Style commun du portfolio : bandeau bleu ciel, panneaux clairs, encre #10223a, orange pour les alertes */
+:root{color-scheme:light dark;
+  --bg:light-dark(#f4f8fb,#0b1726);--surface:light-dark(#fff,#10223a);--ink:light-dark(#10223a,#e8f1fa);
+  --soft:light-dark(#4a5d75,#9fb3c8);--line:light-dark(#d6e4ef,#21405f);--card:light-dark(#eef6fc,#132b46);
+  --sky:#4fb3e8;--accent:light-dark(#1f8fcf,#4fb3e8);--band:light-dark(#4fb3e8,#123552);
+  --ok:light-dark(#1d8a52,#4cc98a);--mid:light-dark(#b86e00,#ffb347);--bad:light-dark(#d0461b,#ff8a4c);
+  --mono:"JetBrains Mono",ui-monospace,Menlo,monospace}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Outfit,Inter,sans-serif;line-height:1.1;text-wrap:balance;margin:0}
+h2{font-size:20px}
+.top{background:var(--band);color:#10223a;padding:clamp(24px,4vw,48px) max(5vw,16px)}
+:root[data-theme=dark] .top{color:#e8f1fa}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .top{color:#e8f1fa}}
+.top .eb{font-size:14px;font-weight:600;opacity:.85}
+.top h1{font-size:clamp(30px,5vw,46px);font-weight:700;margin:6px 0 10px}
+.top p{max-width:66ch;margin:0;font-size:17px}
+.wrap{max-width:1120px;margin:0 auto}
+main{padding:clamp(20px,3vw,40px) max(5vw,16px);display:grid;gap:20px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:clamp(16px,2.4vw,24px);display:grid;gap:14px;align-content:start}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start}
+@media(max-width:760px){.cols{grid-template-columns:minmax(0,1fr)}}
+label{font-weight:600;font-size:14px;display:grid;gap:6px}
+input,select,textarea{font:16px Inter,sans-serif;padding:11px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);width:100%}
+textarea{resize:vertical;min-height:90px}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+button{font:600 15px Inter,sans-serif;min-height:44px;padding:0 18px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer}
+button.primary{background:#10223a;border-color:#10223a;color:#fff}
+:root[data-theme=dark] button.primary{background:var(--sky);border-color:var(--sky);color:#10223a}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) button.primary{background:var(--sky);border-color:var(--sky);color:#10223a}}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.pill{display:inline-block;font:600 12.5px Inter,sans-serif;padding:3px 10px;border-radius:99px;white-space:nowrap;background:var(--card)}
+.pill.ok{color:var(--ok)}.pill.mid{color:var(--mid)}.pill.bad{color:var(--bad)}
+.big{font:700 clamp(40px,7vw,64px)/1 Outfit,sans-serif;font-variant-numeric:tabular-nums}
+.soft{color:var(--soft);font-size:14px;margin:0}
+code,.mono{font-family:var(--mono);font-size:.92em;overflow-wrap:anywhere}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14.5px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--soft);font-weight:600}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+details.about{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:0 20px}
+details.about summary{cursor:pointer;font:600 19px Outfit,sans-serif;padding:16px 0;min-height:44px}
+.about-body{display:grid;gap:6px;padding-bottom:18px;max-width:75ch}
+.about-body h3{font-size:16px;margin-top:12px}.about-body p,.about-body ul{margin:0}.about-body ul{padding-left:20px}
+a{color:var(--accent);text-underline-offset:3px}
+footer{text-align:center;color:var(--soft);font-size:14px;padding:8px 16px 28px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+@media(max-width:700px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.kpi b{display:block;font:700 30px/1.1 Outfit,sans-serif;font-variant-numeric:tabular-nums}
+.kpi span{font-size:13px;color:var(--soft)}
+.layout{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:20px;align-items:start}
+@media(max-width:860px){.layout{grid-template-columns:minmax(0,1fr)}}
+.tickets{display:grid;gap:10px}
+.t{border:1px solid var(--line);border-left:5px solid var(--line);border-radius:12px;padding:12px 14px;display:grid;gap:8px;background:var(--surface)}
+.t.P1{border-left-color:var(--bad)}.t.P2{border-left-color:var(--mid)}.t.P3{border-left-color:var(--sky)}.t.P4{border-left-color:var(--soft)}
+.t h3{font-size:17px}
+.t .meta{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:13.5px;color:var(--soft)}
+.t select{width:auto;padding:6px 10px;font-size:14px;min-height:40px}
+.bars{display:grid;gap:8px}
+.bar{display:grid;grid-template-columns:110px minmax(0,1fr) 28px;gap:8px;align-items:center;font-size:14px}
+.bar div{height:12px;border-radius:99px;background:var(--card);overflow:hidden}.bar i{display:block;height:100%;background:var(--sky);border-radius:99px}
+.empty{color:var(--soft);text-align:center;padding:24px}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <div class="eb">Portfolio #6 · Support informatique</div>
+  <h1>Mini helpdesk : gestion de tickets</h1>
+  <p>Un petit outil de support comme en entreprise : on crée des tickets, on les priorise, on suit leur délai (SLA) et on voit les statistiques du service. Les données restent dans ton navigateur.</p>
+</div></header>
+<main class="wrap">
+<div class="kpis" id="kpis"></div>
+<div class="layout">
+  <div style="display:grid;gap:20px">
+    <form class="panel" id="form" aria-labelledby="t1">
+      <h2 id="t1">Nouveau ticket</h2>
+      <label>Problème<input id="titre" required maxlength="90" placeholder="Ex : Imprimante du 2e étage hors ligne"></label>
+      <label>Demandeur<input id="demandeur" required maxlength="40" placeholder="Ex : Julie (Compta)"></label>
+      <div class="row">
+        <label style="flex:1 1 130px">Catégorie<select id="cat"></select></label>
+        <label style="flex:1 1 130px">Priorité<select id="prio"></select></label>
+      </div>
+      <button class="primary" type="submit">Créer le ticket</button>
+    </form>
+    <section class="panel" aria-labelledby="t3">
+      <h2 id="t3">Tickets par catégorie</h2>
+      <div class="bars" id="bars"></div>
+    </section>
+  </div>
+  <section class="panel" aria-labelledby="t2">
+    <div class="row" style="justify-content:space-between"><h2 id="t2">File d'attente</h2>
+      <button id="reset" type="button">Remettre les exemples</button></div>
+    <div class="row">
+      <input id="q" type="search" placeholder="Rechercher…" aria-label="Rechercher un ticket" style="flex:1 1 180px">
+      <select id="filtre" aria-label="Filtrer par statut" style="flex:0 1 180px"><option value="ouverts">Tickets ouverts</option><option value="tous">Tous</option><option value="Résolu">Résolus</option></select>
+    </div>
+    <div class="tickets" id="liste" aria-live="polite"></div>
+  </section>
+</div>
+<details class="about">
+  <summary>À propos de ce projet</summary>
+  <div class="about-body">
+<h3>Ce que fait l'appli</h3>
+<p>C'est un mini système de ticketing : création de tickets avec catégorie et priorité, changement de statut (Nouveau, En cours, Résolu), délai de résolution (SLA) calculé selon la priorité avec alerte en cas de retard, recherche, filtres et indicateurs du service. Les tickets sont enregistrés dans le <code>localStorage</code> du navigateur.</p>
+<h3>L'actu qui l'a inspirée</h3>
+<p>Les comparatifs 2026 des outils de helpdesk montrent que le suivi des tickets et des délais reste le cœur du support, avec de plus en plus d'automatisation. Les réinitialisations de mot de passe peuvent représenter à elles seules une grande partie des demandes. <a href="https://herothemes.com/fr/blog/help-desk-ticket-examples/">HeroThemes</a> · <a href="https://www.mojohelpdesk.com/blog/2025/12/it-help-desk-trends-2026">Mojo Helpdesk, tendances 2026</a></p>
+<h3>Technos et notions</h3>
+<ul><li>CRUD (créer, lire, modifier, supprimer) en JavaScript</li><li>Persistance avec <code>localStorage</code> et JSON, avec gestion d'erreur</li><li>Dates : calcul d'échéance et de temps restant</li><li>Filtrage et recherche dans un tableau d'objets (<code>filter</code>, <code>map</code>)</li></ul>
+<h3>Compétences BTS SIO montrées</h3>
+<ul><li>Bloc 1 : gérer les incidents et les demandes d'assistance (ITIL)</li><li>SLAM : développer une application de gestion de données</li></ul>
+<h3>Améliorations possibles</h3>
+<ul><li>Ajouter un technicien assigné et une affectation automatique</li><li>Stocker les tickets dans une base MySQL avec une API PHP</li><li>Proposer une réponse type selon la catégorie (base de connaissances)</li></ul>
+  </div>
+</details>
+</main>
+<footer>Portfolio #6 · Daniel Ciaba · BTS SIO</footer>
+<script>
+"use strict";
+{
+const $ = id => document.getElementById(id);
+const CATS = ["Mot de passe", "Matériel", "Réseau", "Logiciel", "Accès"];
+// Délai de résolution (SLA) en heures selon la priorité, comme dans un contrat de service
+const SLA = { P1: 4, P2: 8, P3: 24, P4: 72 };
+const LIB = { P1: "P1 · Critique", P2: "P2 · Haute", P3: "P3 · Normale", P4: "P4 · Basse" };
+const STATUTS = ["Nouveau", "En cours", "Résolu"];
+const H = 3600 * 1000;
+const CLE = "portfolio06-tickets";
+
+// Tickets d'exemple (dates relatives à maintenant)
+function exemples() {
+  const t = Date.now();
+  return [
+    { id: 1001, titre: "Serveur de fichiers inaccessible", demandeur: "Karim (Direction)", cat: "Réseau", prio: "P1", statut: "En cours", cree: t - 5 * H },
+    { id: 1002, titre: "Mot de passe Windows expiré", demandeur: "Julie (Compta)", cat: "Mot de passe", prio: "P2", statut: "Nouveau", cree: t - 1 * H },
+    { id: 1003, titre: "Imprimante du 2e étage hors ligne", demandeur: "Sami (RH)", cat: "Matériel", prio: "P3", statut: "Nouveau", cree: t - 3 * H },
+    { id: 1004, titre: "Installer Teams sur un nouveau PC", demandeur: "Léa (Commercial)", cat: "Logiciel", prio: "P4", statut: "En cours", cree: t - 26 * H },
+    { id: 1005, titre: "Accès au dossier partagé Projets", demandeur: "Hugo (Technique)", cat: "Accès", prio: "P3", statut: "Résolu", cree: t - 30 * H, resolu: t - 20 * H },
+    { id: 1006, titre: "Compte bloqué après 5 essais", demandeur: "Nora (Accueil)", cat: "Mot de passe", prio: "P2", statut: "Résolu", cree: t - 10 * H, resolu: t - 9 * H },
+  ];
+}
+
+// Lecture et sauvegarde : localStorage peut être absent ou bloqué, d'où les try/catch
+function charger() {
+  try { const d = JSON.parse(localStorage.getItem(CLE)); if (Array.isArray(d)) return d; } catch (e) {}
+  return exemples();
+}
+function sauver() { try { localStorage.setItem(CLE, JSON.stringify(tickets)); } catch (e) {} }
+let tickets = charger();
+
+// Temps restant avant la fin du SLA (négatif = en retard)
+function resteSLA(t) {
+  const fin = t.cree + SLA[t.prio] * H;
+  return (t.statut === "Résolu" ? t.resolu : Date.now()) - fin;
+}
+function duree(ms) {
+  const m = Math.round(Math.abs(ms) / 60000);
+  return m >= 60 ? Math.floor(m / 60) + " h " + String(m % 60).padStart(2, "0") : m + " min";
+}
+
+function afficher() {
+  // Indicateurs
+  const ouverts = tickets.filter(t => t.statut !== "Résolu");
+  const resolus = tickets.filter(t => t.statut === "Résolu");
+  const retard = ouverts.filter(t => resteSLA(t) > 0).length;
+  const dansSLA = resolus.length ? Math.round(resolus.filter(t => resteSLA(t) <= 0).length / resolus.length * 100) : 100;
+  const k = [[ouverts.length, "tickets ouverts"], [retard, "hors délai (SLA dépassé)"], [resolus.length, "tickets résolus"], [dansSLA + " %", "résolus dans les délais"]];
+  $("kpis").innerHTML = k.map(([v, l], i) => `<div class="kpi"><b style="${i === 1 && retard ? "color:var(--bad)" : ""}">${v}</b><span>${l}</span></div>`).join("");
+
+  // Barres par catégorie
+  const max = Math.max(1, ...CATS.map(c => tickets.filter(t => t.cat === c).length));
+  $("bars").innerHTML = CATS.map(c => { const n = tickets.filter(t => t.cat === c).length;
+    return `<div class="bar"><span>${c}</span><div><i style="width:${n / max * 100}%"></i></div><b>${n}</b></div>`; }).join("");
+
+  // Liste filtrée et triée : priorité d'abord, puis le plus ancien
+  const q = $("q").value.trim().toLowerCase();
+  const f = $("filtre").value;
+  const liste = tickets
+    .filter(t => f === "tous" || (f === "ouverts" ? t.statut !== "Résolu" : t.statut === f))
+    .filter(t => !q || (t.titre + " " + t.demandeur + " " + t.cat + " " + t.id).toLowerCase().includes(q))
+    .sort((a, b) => a.prio.localeCompare(b.prio) || a.cree - b.cree);
+
+  const zone = $("liste");
+  zone.innerHTML = "";
+  if (!liste.length) { zone.innerHTML = '<p class="empty">Aucun ticket ici. Bon travail !</p>'; return; }
+  for (const t of liste) {
+    const r = resteSLA(t);
+    const carte = document.createElement("article");
+    carte.className = "t " + t.prio;
+    const etat = t.statut === "Résolu"
+      ? (r <= 0 ? '<span class="pill ok">Résolu dans les délais</span>' : '<span class="pill bad">Résolu en retard</span>')
+      : (r > 0 ? `<span class="pill bad">En retard de ${duree(r)}</span>` : `<span class="pill ${-r < H ? "mid" : "ok"}">Reste ${duree(r)}</span>`);
+    carte.innerHTML = `<div class="row" style="justify-content:space-between"><h3></h3>${etat}</div>
+      <div class="meta"><span>#${t.id}</span><span class="dem"></span><span>${t.cat}</span><span>${LIB[t.prio]}</span><span>créé il y a ${duree(Date.now() - t.cree)}</span></div>
+      <div class="row"><select aria-label="Statut du ticket ${t.id}">${STATUTS.map(s => `<option${s === t.statut ? " selected" : ""}>${s}</option>`).join("")}</select>
+      <button type="button" class="del">Supprimer</button></div>`;
+    // Les textes saisis par l'utilisateur passent par textContent (protection XSS)
+    carte.querySelector("h3").textContent = t.titre;
+    carte.querySelector(".dem").textContent = t.demandeur;
+    carte.querySelector("select").addEventListener("change", e => {
+      t.statut = e.target.value;
+      t.resolu = t.statut === "Résolu" ? Date.now() : undefined;
+      sauver(); afficher();
+    });
+    carte.querySelector(".del").addEventListener("click", () => { tickets = tickets.filter(x => x !== t); sauver(); afficher(); });
+    zone.append(carte);
+  }
+}
+
+// Formulaire de création
+$("cat").innerHTML = CATS.map(c => `<option>${c}</option>`).join("");
+$("prio").innerHTML = Object.keys(SLA).map(p => `<option value="${p}"${p === "P3" ? " selected" : ""}>${LIB[p]} (${SLA[p]} h)</option>`).join("");
+$("form").addEventListener("submit", e => {
+  e.preventDefault();
+  const id = Math.max(1000, ...tickets.map(t => t.id)) + 1;
+  tickets.push({ id, titre: $("titre").value.trim(), demandeur: $("demandeur").value.trim(), cat: $("cat").value, prio: $("prio").value, statut: "Nouveau", cree: Date.now() });
+  sauver();
+  $("form").reset(); $("prio").value = "P3";
+  afficher();
+});
+$("q").addEventListener("input", afficher);
+$("filtre").addEventListener("change", afficher);
+$("reset").addEventListener("click", () => { tickets = exemples(); sauver(); afficher(); });
+setInterval(afficher, 60000);   // met à jour les délais chaque minute
+afficher();
+}
+</script>
+</body>
+</html>

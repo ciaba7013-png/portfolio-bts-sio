@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Portfolio #8 — Vérificateur d'intégrité (SHA-256)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* Style commun du portfolio : bandeau bleu ciel, panneaux clairs, encre #10223a, orange pour les alertes */
+:root{color-scheme:light dark;
+  --bg:light-dark(#f4f8fb,#0b1726);--surface:light-dark(#fff,#10223a);--ink:light-dark(#10223a,#e8f1fa);
+  --soft:light-dark(#4a5d75,#9fb3c8);--line:light-dark(#d6e4ef,#21405f);--card:light-dark(#eef6fc,#132b46);
+  --sky:#4fb3e8;--accent:light-dark(#1f8fcf,#4fb3e8);--band:light-dark(#4fb3e8,#123552);
+  --ok:light-dark(#1d8a52,#4cc98a);--mid:light-dark(#b86e00,#ffb347);--bad:light-dark(#d0461b,#ff8a4c);
+  --mono:"JetBrains Mono",ui-monospace,Menlo,monospace}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Outfit,Inter,sans-serif;line-height:1.1;text-wrap:balance;margin:0}
+h2{font-size:20px}
+.top{background:var(--band);color:#10223a;padding:clamp(24px,4vw,48px) max(5vw,16px)}
+:root[data-theme=dark] .top{color:#e8f1fa}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .top{color:#e8f1fa}}
+.top .eb{font-size:14px;font-weight:600;opacity:.85}
+.top h1{font-size:clamp(30px,5vw,46px);font-weight:700;margin:6px 0 10px}
+.top p{max-width:66ch;margin:0;font-size:17px}
+.wrap{max-width:1120px;margin:0 auto}
+main{padding:clamp(20px,3vw,40px) max(5vw,16px);display:grid;gap:20px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:clamp(16px,2.4vw,24px);display:grid;gap:14px;align-content:start}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start}
+@media(max-width:760px){.cols{grid-template-columns:minmax(0,1fr)}}
+label{font-weight:600;font-size:14px;display:grid;gap:6px}
+input,select,textarea{font:16px Inter,sans-serif;padding:11px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);width:100%}
+textarea{resize:vertical;min-height:90px}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+button{font:600 15px Inter,sans-serif;min-height:44px;padding:0 18px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer}
+button.primary{background:#10223a;border-color:#10223a;color:#fff}
+:root[data-theme=dark] button.primary{background:var(--sky);border-color:var(--sky);color:#10223a}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) button.primary{background:var(--sky);border-color:var(--sky);color:#10223a}}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.pill{display:inline-block;font:600 12.5px Inter,sans-serif;padding:3px 10px;border-radius:99px;white-space:nowrap;background:var(--card)}
+.pill.ok{color:var(--ok)}.pill.mid{color:var(--mid)}.pill.bad{color:var(--bad)}
+.big{font:700 clamp(40px,7vw,64px)/1 Outfit,sans-serif;font-variant-numeric:tabular-nums}
+.soft{color:var(--soft);font-size:14px;margin:0}
+code,.mono{font-family:var(--mono);font-size:.92em;overflow-wrap:anywhere}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14.5px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--soft);font-weight:600}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+details.about{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:0 20px}
+details.about summary{cursor:pointer;font:600 19px Outfit,sans-serif;padding:16px 0;min-height:44px}
+.about-body{display:grid;gap:6px;padding-bottom:18px;max-width:75ch}
+.about-body h3{font-size:16px;margin-top:12px}.about-body p,.about-body ul{margin:0}.about-body ul{padding-left:20px}
+a{color:var(--accent);text-underline-offset:3px}
+footer{text-align:center;color:var(--soft);font-size:14px;padding:8px 16px 28px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+.drop{border:2px dashed var(--line);border-radius:14px;padding:28px 16px;text-align:center;display:grid;gap:8px;justify-items:center;cursor:pointer;transition:border-color .2s,background .2s}
+.drop.on{border-color:var(--accent);background:var(--card)}
+.drop b{font:600 18px Outfit,sans-serif}
+.hash{font:500 14px var(--mono);background:var(--card);border-radius:10px;padding:10px 12px;overflow-wrap:anywhere;line-height:1.5}
+.verdict{border-radius:14px;padding:18px;display:grid;gap:4px;text-align:center;background:var(--card)}
+.verdict b{font:700 26px Outfit,sans-serif}
+.verdict.ok{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
+.verdict.ko{background:color-mix(in srgb,var(--bad) 16%,transparent);color:var(--bad)}
+.algo{display:grid;grid-template-columns:90px minmax(0,1fr);gap:8px;align-items:start}
+.algo span{font-weight:600;font-size:14px;padding-top:10px}
+.diff i{font-style:normal;background:color-mix(in srgb,var(--mid) 35%,transparent);border-radius:2px}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <div class="eb">Portfolio #8 · Cybersécurité</div>
+  <h1>Vérificateur d'intégrité (SHA-256)</h1>
+  <p>Avant d'installer un logiciel téléchargé, on vérifie son empreinte. Dépose un fichier : l'outil calcule son hash SHA-256 et le compare à celui publié par l'éditeur. Le fichier ne quitte jamais ton ordinateur.</p>
+</div></header>
+<main class="wrap">
+<div class="cols">
+  <section class="panel" aria-labelledby="t1">
+    <h2 id="t1">1. Le fichier</h2>
+    <label class="drop" id="drop">
+      <b>Dépose un fichier ici</b>
+      <span class="soft">ou clique pour en choisir un (installateur, ISO, archive…)</span>
+      <input type="file" id="file" style="position:absolute;opacity:0;width:1px;height:1px">
+    </label>
+    <p class="soft" id="fname">Aucun fichier choisi.</p>
+    <div id="hashes" style="display:grid;gap:8px"></div>
+  </section>
+  <section class="panel" aria-labelledby="t2">
+    <h2 id="t2">2. L'empreinte attendue</h2>
+    <label>Hash publié par l'éditeur (sur sa page de téléchargement)
+      <textarea id="attendu" class="mono" spellcheck="false" placeholder="Ex : 3a7bd3e2360a3d29eea436fcfb7e44c735d117c42d1c1835420b6b9942dd4f1b"></textarea>
+    </label>
+    <div class="verdict" id="verdict" aria-live="polite"><b>En attente</b><span class="soft">Ajoute un fichier et colle l'empreinte attendue.</span></div>
+  </section>
+</div>
+
+<section class="panel" aria-labelledby="t3">
+  <h2 id="t3">Voir l'effet avalanche</h2>
+  <p class="soft">Change une seule lettre : l'empreinte change presque entièrement. C'est pour ça qu'un fichier modifié, même d'un octet, est détecté.</p>
+  <div class="cols">
+    <label>Texte A<input id="ta" value="Facture-2026.pdf"></label>
+    <label>Texte B<input id="tb" value="Facture-2026.pdF"></label>
+  </div>
+  <div class="hash diff" id="ha"></div>
+  <div class="hash diff" id="hb"></div>
+  <p class="soft" id="nbdiff"></p>
+</section>
+<details class="about">
+  <summary>À propos de ce projet</summary>
+  <div class="about-body">
+<h3>Ce que fait l'appli</h3>
+<p>Elle calcule les empreintes (hash) SHA-256, SHA-384, SHA-512 et SHA-1 d'un fichier choisi ou déposé, puis les compare à l'empreinte publiée par l'éditeur. Si elles sont identiques, le fichier est bien celui d'origine. Une démonstration montre l'effet avalanche : deux textes presque identiques ont des empreintes totalement différentes.</p>
+<h3>L'actu qui l'a inspirée</h3>
+<p>Les attaques contre la chaîne d'approvisionnement logicielle se multiplient : le 8 octobre 2026, une version piégée d'un paquet npm de Tensorlake a été publiée et son code s'exécutait dès l'installation. Vérifier l'intégrité de ce qu'on installe fait partie des réflexes de base. <a href="https://tuxcare.com/fr/blog/npm-attack-tensorlake/">TuxCare</a> · <a href="https://ayinedjimi-consultants.fr/articles/supply-chain-npm-pypi-apt-cicd-pipeline-infiltration-2026">Ayi NEDJIMI Consultants</a></p>
+<h3>Technos et notions</h3>
+<ul><li>API Web Crypto : <code>crypto.subtle.digest</code> pour le hachage</li><li>Lecture de fichier en binaire avec <code>File.arrayBuffer()</code>, glisser-déposer (drag and drop)</li><li>Programmation asynchrone avec <code>async</code> / <code>await</code></li><li>Notions : fonction de hachage, intégrité, collision, pourquoi SHA-1 n'est plus sûr</li></ul>
+<h3>Compétences BTS SIO montrées</h3>
+<ul><li>Bloc 3 : garantir l'intégrité des données et des logiciels installés</li><li>SISR : sécuriser le déploiement de logiciels sur un parc</li></ul>
+<h3>Améliorations possibles</h3>
+<ul><li>Vérifier aussi une signature numérique (GPG) en plus du hash</li><li>Lire un fichier SHA256SUMS et vérifier plusieurs fichiers d'un coup</li><li>Afficher une barre de progression pour les gros fichiers</li></ul>
+  </div>
+</details>
+</main>
+<footer>Portfolio #8 · Daniel Ciaba · BTS SIO</footer>
+<script>
+"use strict";
+{
+const $ = id => document.getElementById(id);
+const ALGOS = ["SHA-256", "SHA-384", "SHA-512", "SHA-1"];
+let calcules = {};   // { "SHA-256": "abcd…", … } pour le fichier courant
+
+// Transforme les octets du hash en texte hexadécimal (2 caractères par octet)
+const hex = buf => [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, "0")).join("");
+const nettoyer = s => s.trim().toLowerCase().replace(/[^0-9a-f]/g, "");
+
+async function hacherFichier(fichier) {
+  $("fname").textContent = `${fichier.name} · ${(fichier.size / 1024 / 1024).toFixed(2)} Mo · calcul en cours…`;
+  const donnees = await fichier.arrayBuffer();   // lecture du fichier en mémoire, en local
+  calcules = {};
+  for (const a of ALGOS) calcules[a] = hex(await crypto.subtle.digest(a, donnees));
+  $("fname").textContent = `${fichier.name} · ${(fichier.size / 1024 / 1024).toFixed(2)} Mo`;
+  $("hashes").innerHTML = "";
+  for (const a of ALGOS) {
+    const row = document.createElement("div"); row.className = "algo";
+    const n = document.createElement("span"); n.textContent = a + (a === "SHA-1" ? " ⚠" : "");
+    if (a === "SHA-1") n.title = "SHA-1 n'est plus considéré comme sûr (collisions possibles)";
+    const h = document.createElement("div"); h.className = "hash"; h.textContent = calcules[a];
+    row.append(n, h); $("hashes").append(row);
+  }
+  comparer();
+}
+
+function comparer() {
+  const v = $("verdict"), att = nettoyer($("attendu").value);
+  const set = (cls, titre, texte) => { v.className = "verdict " + cls; v.innerHTML = "<b></b><span></span>"; v.children[0].textContent = titre; v.children[1].textContent = texte; };
+  if (!Object.keys(calcules).length || !att) return set("", "En attente", "Ajoute un fichier et colle l'empreinte attendue.");
+  // On reconnaît l'algorithme à la longueur de l'empreinte (64 caractères = SHA-256…)
+  const algo = ALGOS.find(a => calcules[a].length === att.length);
+  if (!algo) return set("ko", "Format inconnu", `L'empreinte collée fait ${att.length} caractères hexadécimaux. SHA-256 en fait 64.`);
+  if (calcules[algo] === att) set("ok", "Fichier intact", `L'empreinte ${algo} correspond exactement : le fichier n'a pas été modifié.`);
+  else set("ko", "Empreintes différentes", `Ne l'installe pas : le fichier (${algo}) ne correspond pas à celui de l'éditeur. Il est corrompu ou a été modifié.`);
+}
+
+// Glisser-déposer et sélection classique
+const drop = $("drop");
+["dragenter", "dragover"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add("on"); }));
+["dragleave", "drop"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove("on"); }));
+drop.addEventListener("drop", e => { const f = e.dataTransfer.files[0]; if (f) hacherFichier(f); });
+$("file").addEventListener("change", e => { const f = e.target.files[0]; if (f) hacherFichier(f); });
+$("attendu").addEventListener("input", comparer);
+
+// Démo de l'effet avalanche : on surligne les caractères qui diffèrent
+async function sha256Texte(t) { return hex(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t))); }
+async function avalanche() {
+  const [a, b] = await Promise.all([sha256Texte($("ta").value), sha256Texte($("tb").value)]);
+  let diff = 0;
+  const marquer = (x, y) => [...x].map((c, i) => c === y[i] ? c : (diff++, `<i>${c}</i>`)).join("");
+  $("ha").innerHTML = "A · " + marquer(a, b);   // les hash ne contiennent que 0-9 et a-f : pas de risque d'injection
+  $("hb").innerHTML = "B · " + [...b].map((c, i) => c === a[i] ? c : `<i>${c}</i>`).join("");
+  $("nbdiff").textContent = `${diff} caractères sur 64 sont différents.`;
+}
+$("ta").addEventListener("input", avalanche);
+$("tb").addEventListener("input", avalanche);
+if (!window.crypto || !crypto.subtle) $("fname").textContent = "Ce navigateur ne permet pas le calcul d'empreinte ici (Web Crypto indisponible).";
+else avalanche();
+}
+</script>
+</body>
+</html>

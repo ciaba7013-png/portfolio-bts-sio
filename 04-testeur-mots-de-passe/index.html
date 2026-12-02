@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Portfolio #4 — Testeur de mots de passe</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* Style commun du portfolio : bandeau bleu ciel, panneaux clairs, encre #10223a, orange pour les alertes */
+:root{color-scheme:light dark;
+  --bg:light-dark(#f4f8fb,#0b1726);--surface:light-dark(#fff,#10223a);--ink:light-dark(#10223a,#e8f1fa);
+  --soft:light-dark(#4a5d75,#9fb3c8);--line:light-dark(#d6e4ef,#21405f);--card:light-dark(#eef6fc,#132b46);
+  --sky:#4fb3e8;--accent:light-dark(#1f8fcf,#4fb3e8);--band:light-dark(#4fb3e8,#123552);
+  --ok:light-dark(#1d8a52,#4cc98a);--mid:light-dark(#b86e00,#ffb347);--bad:light-dark(#d0461b,#ff8a4c);
+  --mono:"JetBrains Mono",ui-monospace,Menlo,monospace}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Outfit,Inter,sans-serif;line-height:1.1;text-wrap:balance;margin:0}
+h2{font-size:20px}
+.top{background:var(--band);color:#10223a;padding:clamp(24px,4vw,48px) max(5vw,16px)}
+:root[data-theme=dark] .top{color:#e8f1fa}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .top{color:#e8f1fa}}
+.top .eb{font-size:14px;font-weight:600;opacity:.85}
+.top h1{font-size:clamp(30px,5vw,46px);font-weight:700;margin:6px 0 10px}
+.top p{max-width:66ch;margin:0;font-size:17px}
+.wrap{max-width:1120px;margin:0 auto}
+main{padding:clamp(20px,3vw,40px) max(5vw,16px);display:grid;gap:20px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:clamp(16px,2.4vw,24px);display:grid;gap:14px;align-content:start}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start}
+@media(max-width:760px){.cols{grid-template-columns:minmax(0,1fr)}}
+label{font-weight:600;font-size:14px;display:grid;gap:6px}
+input,select,textarea{font:16px Inter,sans-serif;padding:11px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);width:100%}
+textarea{resize:vertical;min-height:90px}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+button{font:600 15px Inter,sans-serif;min-height:44px;padding:0 18px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer}
+button.primary{background:#10223a;border-color:#10223a;color:#fff}
+:root[data-theme=dark] button.primary{background:var(--sky);border-color:var(--sky);color:#10223a}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) button.primary{background:var(--sky);border-color:var(--sky);color:#10223a}}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.pill{display:inline-block;font:600 12.5px Inter,sans-serif;padding:3px 10px;border-radius:99px;white-space:nowrap;background:var(--card)}
+.pill.ok{color:var(--ok)}.pill.mid{color:var(--mid)}.pill.bad{color:var(--bad)}
+.big{font:700 clamp(40px,7vw,64px)/1 Outfit,sans-serif;font-variant-numeric:tabular-nums}
+.soft{color:var(--soft);font-size:14px;margin:0}
+code,.mono{font-family:var(--mono);font-size:.92em;overflow-wrap:anywhere}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14.5px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--soft);font-weight:600}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+details.about{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:0 20px}
+details.about summary{cursor:pointer;font:600 19px Outfit,sans-serif;padding:16px 0;min-height:44px}
+.about-body{display:grid;gap:6px;padding-bottom:18px;max-width:75ch}
+.about-body h3{font-size:16px;margin-top:12px}.about-body p,.about-body ul{margin:0}.about-body ul{padding-left:20px}
+a{color:var(--accent);text-underline-offset:3px}
+footer{text-align:center;color:var(--soft);font-size:14px;padding:8px 16px 28px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+.meter{height:14px;border-radius:99px;background:var(--card);overflow:hidden}
+.meter i{display:block;height:100%;width:0;border-radius:99px;transition:width .4s,background .4s}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+@media(max-width:520px){.stats{grid-template-columns:minmax(0,1fr)}}
+.stat{background:var(--card);border-radius:10px;padding:12px}
+.stat b{display:block;font:700 22px Outfit,sans-serif;font-variant-numeric:tabular-nums}
+.stat span{font-size:13px;color:var(--soft)}
+ul.checks{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.checks li{display:grid;grid-template-columns:24px minmax(0,1fr);gap:8px;align-items:start}
+.checks .ic{width:22px;height:22px;border-radius:50%;display:grid;place-content:center;font-size:12px;font-weight:700;color:#fff;margin-top:1px}
+.gen{font:500 18px var(--mono);background:var(--card);border-radius:10px;padding:14px;overflow-wrap:anywhere;min-height:56px}
+.pwrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+.pwrow input{font-family:var(--mono);font-size:18px}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <div class="eb">Portfolio #4 · Cybersécurité</div>
+  <h1>Testeur de mots de passe</h1>
+  <p>Tape un mot de passe : l'outil mesure sa robustesse, repère les pièges classiques et estime le temps qu'il faudrait pour le casser. Rien n'est envoyé ni enregistré.</p>
+</div></header>
+<main class="wrap">
+<section class="panel" aria-labelledby="t1">
+  <h2 id="t1">Ton mot de passe</h2>
+  <div class="pwrow">
+    <input id="pw" type="password" autocomplete="off" spellcheck="false" aria-label="Mot de passe à tester" value="Soleil2026!">
+    <button id="show" type="button" aria-pressed="false">Afficher</button>
+  </div>
+  <div class="meter" aria-hidden="true"><i id="bar"></i></div>
+  <div class="row" style="justify-content:space-between"><strong id="verdict" style="font:700 22px Outfit,sans-serif"></strong><span id="anssi" class="pill"></span></div>
+  <div class="stats">
+    <div class="stat"><b id="len">0</b><span>caractères</span></div>
+    <div class="stat"><b id="bits">0</b><span>bits d'entropie (estimée)</span></div>
+    <div class="stat"><b id="crack">–</b><span>pour le casser à 10 milliards d'essais/s</span></div>
+  </div>
+  <ul class="checks" id="checks" aria-live="polite"></ul>
+  <p class="soft">Exemple chargé au départ : il a l'air correct, mais il suit un schéma très connu des pirates (mot + année + symbole).</p>
+</section>
+
+<section class="panel" aria-labelledby="t2">
+  <h2 id="t2">Générer un mot de passe solide</h2>
+  <div class="row">
+    <label style="flex:1 1 180px">Type
+      <select id="mode"><option value="mdp">Mot de passe aléatoire</option><option value="phrase">Phrase de passe (mots)</option></select>
+    </label>
+    <label style="flex:1 1 140px">Longueur / nombre de mots
+      <input id="taille" type="number" min="4" max="64" value="16">
+    </label>
+  </div>
+  <div class="gen" id="gen" aria-live="polite"></div>
+  <div class="row">
+    <button class="primary" id="regen" type="button">Générer</button>
+    <button id="copy" type="button">Copier</button>
+    <button id="tester" type="button">Le tester</button>
+  </div>
+  <p class="soft">Le générateur utilise <code>crypto.getRandomValues</code>, le hasard cryptographique du navigateur, et non <code>Math.random</code>.</p>
+</section>
+<details class="about">
+  <summary>À propos de ce projet</summary>
+  <div class="about-body">
+<h3>Ce que fait l'appli</h3>
+<p>Elle analyse un mot de passe directement dans le navigateur : longueur, familles de caractères, entropie, présence dans une liste de mots de passe courants, suites, répétitions et schémas prévisibles. Elle vérifie la recommandation de l'ANSSI et estime le temps pour le casser. Un générateur crée des mots de passe ou des phrases de passe solides.</p>
+<h3>L'actu qui l'a inspirée</h3>
+<p>Le 12 novembre 2026, le CERT-FR (ANSSI) a publié son deuxième point de situation REACTIV sur les fuites de données d'octobre (CAF, France Travail…). Le schéma qui revient : des identifiants et mots de passe volés réutilisés pour se connecter avec des accès en apparence légitimes. <a href="https://www.it-connect.fr/reactiv-anssi-point-situation-fuites-donnees-caf-france-travail/">Article IT-Connect</a></p>
+<h3>Technos et notions</h3>
+<ul><li>JavaScript sans framework, événement <code>input</code> pour une analyse en direct</li><li>Calcul d'entropie : longueur × log<sub>2</sub>(taille de l'alphabet)</li><li>Expressions régulières (familles, suites, années, répétitions)</li><li>Hasard cryptographique avec <code>crypto.getRandomValues</code> et tirage sans biais</li></ul>
+<h3>Compétences BTS SIO montrées</h3>
+<ul><li>Bloc 3 : protéger les données, sensibiliser les utilisateurs</li><li>SLAM : développer une interface réactive et du code testable</li></ul>
+<h3>Améliorations possibles</h3>
+<ul><li>Vérifier si le mot de passe a fuité avec l'API Have I Been Pwned (méthode k-anonymat, seuls 5 caractères du hash sont envoyés)</li><li>Ajouter une liste de mots français plus grande pour les phrases de passe</li><li>Proposer une politique de mots de passe d'entreprise à exporter</li></ul>
+  </div>
+</details>
+</main>
+<footer>Portfolio #4 · Daniel Ciaba · BTS SIO</footer>
+<script>
+"use strict";
+{
+// --- Données -------------------------------------------------------------
+// Mots de passe très courants (classements annuels des fuites) : à refuser
+const COURANTS = ["123456","123456789","12345678","password","motdepasse","azerty","azertyuiop","qwerty","000000","111111",
+  "123123","1234567890","admin","bonjour","soleil","doudou","chouchou","marseille","loulou","nicolas","iloveyou",
+  "123321","654321","football","coucou","princesse","dragon","abc123","password1","qwerty123","azerty123","jetaime","psg"];
+// Mots pour les phrases de passe (courts, faciles à taper)
+const MOTS = ["arbre","bateau","cactus","dauphin","etoile","fusee","girafe","hibou","igloo","jardin","koala","lampe","montagne",
+  "nuage","orange","piano","quartz","radio","sable","tigre","usine","valise","wagon","yaourt","zebre","balcon","citron","domino",
+  "falaise","galet","hamac","lagune","marmite","navire","olive","perle","rocher","sirene","tulipe","volcan","biscuit","chameau",
+  "crayon","foret","glacier","horloge","lanterne","moulin","pirate","renard","saphir","tambour","vanille","boussole","caramel"];
+
+const $ = id => document.getElementById(id);
+
+// --- Analyse -------------------------------------------------------------
+function analyser(pw) {
+  const familles = [
+    { nom: "minuscules", re: /[a-z]/, taille: 26 },
+    { nom: "majuscules", re: /[A-Z]/, taille: 26 },
+    { nom: "chiffres", re: /[0-9]/, taille: 10 },
+    { nom: "symboles", re: /[^a-zA-Z0-9]/, taille: 33 },
+  ];
+  const presentes = familles.filter(f => f.re.test(pw));
+  const alphabet = presentes.reduce((s, f) => s + f.taille, 0) || 1;
+  // Entropie théorique : chaque caractère apporte log2(alphabet) bits
+  let bits = pw.length * Math.log2(alphabet);
+  const alertes = [];
+  const bas = pw.toLowerCase();
+
+  // Pièges classiques : chacun réduit l'entropie réelle
+  const base = bas.replace(/[^a-z]/g, "");
+  if (COURANTS.includes(bas) || COURANTS.includes(base) && base.length >= 4) {
+    alertes.push("Contient un mot de passe de la liste des plus utilisés : il est testé en premier par les pirates.");
+    bits = Math.min(bits, 10);
+  }
+  if (/(19|20)\d\d/.test(pw)) { alertes.push("Contient une année : facile à deviner (naissance, année en cours)."); bits -= 10; }
+  if (/(.)\1{2,}/.test(pw)) { alertes.push("Un même caractère est répété au moins 3 fois de suite."); bits -= 8; }
+  if (/(0123|1234|2345|3456|4567|5678|6789|abcd|bcde|cdef|azer|qwer|wxcv|asdf)/i.test(pw)) {
+    alertes.push("Contient une suite logique ou une suite du clavier (1234, azer…)."); bits -= 12;
+  }
+  if (/^[A-Z][a-z]+\d+[^a-zA-Z0-9]?$/.test(pw)) {
+    alertes.push("Schéma « Mot + chiffres + symbole » : c'est la première règle essayée par les logiciels de cassage."); bits -= 15;
+  }
+  bits = Math.max(0, Math.round(bits));
+  return { presentes, bits, alertes, anssi: pw.length >= 12 && presentes.length === 4 };
+}
+
+// Temps moyen pour casser : 2^bits / 2 essais, à 10 milliards d'essais par seconde (carte graphique)
+function tempsCassage(bits) {
+  const s = Math.pow(2, bits) / 2 / 1e10;
+  const unites = [["siècles", 3.15e9], ["ans", 3.15e7], ["jours", 86400], ["heures", 3600], ["minutes", 60], ["secondes", 1]];
+  if (s < 1) return "instantané";
+  for (const [nom, d] of unites) {
+    if (s >= d) {
+      const v = s / d;
+      return v > 1e6 ? "plus d'un million de " + nom : Math.round(v).toLocaleString("fr-FR") + " " + nom;
+    }
+  }
+}
+
+function afficher() {
+  const pw = $("pw").value;
+  const r = analyser(pw);
+  const niveaux = [[80, "Très solide", "var(--ok)"], [60, "Solide", "var(--ok)"], [40, "Moyen", "var(--mid)"], [0, "Faible", "var(--bad)"]];
+  const [, texte, couleur] = pw ? niveaux.find(n => r.bits >= n[0]) : [0, "Tape un mot de passe", "var(--line)"];
+  $("verdict").textContent = texte;
+  $("bar").style.width = (pw ? Math.max(4, Math.min(100, r.bits)) : 0) + "%";
+  $("bar").style.background = couleur;
+  $("len").textContent = pw.length;
+  $("bits").textContent = r.bits;
+  $("crack").textContent = pw ? tempsCassage(r.bits) : "–";
+  $("anssi").textContent = r.anssi ? "Conforme ANSSI (12 car., 4 familles)" : "Non conforme ANSSI";
+  $("anssi").className = "pill " + (r.anssi ? "ok" : "bad");
+
+  // Liste des points vérifiés : vert = OK, orange = à améliorer
+  const points = [
+    [pw.length >= 12, pw.length >= 12 ? "Au moins 12 caractères." : "Moins de 12 caractères : l'ANSSI recommande au minimum 12."],
+    [r.presentes.length === 4, r.presentes.length === 4 ? "Les 4 familles de caractères sont présentes."
+      : "Familles présentes : " + (r.presentes.map(f => f.nom).join(", ") || "aucune") + "."],
+    ...r.alertes.map(a => [false, a]),
+  ];
+  if (!r.alertes.length && pw) points.push([true, "Aucun schéma prévisible détecté."]);
+  const ul = $("checks");
+  ul.innerHTML = "";
+  for (const [ok, txt] of points) {
+    const li = document.createElement("li");
+    const ic = document.createElement("span");
+    ic.className = "ic"; ic.textContent = ok ? "✓" : "!";
+    ic.style.background = ok ? "var(--ok)" : "var(--mid)";
+    const t = document.createElement("span"); t.textContent = txt;   // textContent : pas d'injection HTML possible
+    li.append(ic, t); ul.append(li);
+  }
+}
+
+// --- Générateur ------------------------------------------------------------
+// Tire un entier entre 0 et max-1 sans biais (on rejette les valeurs qui fausseraient le modulo)
+function hasard(max) {
+  const tab = new Uint32Array(1);
+  const limite = Math.floor(0x100000000 / max) * max;
+  do { crypto.getRandomValues(tab); } while (tab[0] >= limite);
+  return tab[0] % max;
+}
+function generer() {
+  const n = Math.max(4, Math.min(64, parseInt($("taille").value, 10) || 16));
+  let res;
+  if ($("mode").value === "phrase") {
+    const mots = Array.from({ length: Math.min(n, 10) }, () => MOTS[hasard(MOTS.length)]);
+    res = mots.join("-") + "-" + hasard(100);
+  } else {
+    const chars = "abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789!@#$%&*?-_+=";
+    res = Array.from({ length: n }, () => chars[hasard(chars.length)]).join("");
+  }
+  $("gen").textContent = res;
+}
+$("mode").addEventListener("change", () => { $("taille").value = $("mode").value === "phrase" ? 5 : 16; generer(); });
+$("regen").addEventListener("click", generer);
+$("copy").addEventListener("click", () => {
+  navigator.clipboard?.writeText($("gen").textContent).then(() => { $("copy").textContent = "Copié"; setTimeout(() => $("copy").textContent = "Copier", 1200); }).catch(() => {});
+});
+$("tester").addEventListener("click", () => { $("pw").value = $("gen").textContent; afficher(); });
+$("show").addEventListener("click", () => {
+  const visible = $("pw").type === "password";
+  $("pw").type = visible ? "text" : "password";
+  $("show").textContent = visible ? "Masquer" : "Afficher";
+  $("show").setAttribute("aria-pressed", String(visible));
+});
+$("pw").addEventListener("input", afficher);
+afficher();
+generer();
+}
+</script>
+</body>
+</html>
