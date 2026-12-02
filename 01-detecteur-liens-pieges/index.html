@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Portfolio #1 — Détecteur de liens piégés</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: outil de sécurité clair et pédagogique, ton d'un bon analyste SOC
+   IDEA: un rapport d'analyse comme ceux d'un antivirus / sandbox
+   PICTURE: l'analyseur lui-même, avec une grande jauge de risque
+   COLOUR and TYPE: ciel #4fb3e8, encre #10223a, orange #ff7a1a pour le danger ; Outfit + Inter
+   LAYOUT: bandeau couleur avec titre + champ, résultat en grand, détails en liste */
+:root{color-scheme:light dark;
+  --bg:light-dark(#ffffff,#0b1726);--ink:light-dark(#10223a,#e8f1fa);
+  --soft:light-dark(#4a5d75,#9fb3c8);--sky:#4fb3e8;--band:light-dark(#4fb3e8,#123552);
+  --card:light-dark(#f3f8fc,#10223a);--line:light-dark(#d6e4ef,#21405f);
+  --ok:light-dark(#1d8a52,#4cc98a);--mid:light-dark(#b86e00,#ffb347);--bad:#ff7a1a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Outfit,Inter,sans-serif;line-height:1.05;text-wrap:balance;margin:0}
+.band{padding:clamp(28px,4vw,64px) max(5vw,16px)}
+.wrap{max-width:1000px;margin:0 auto}
+.top{background:var(--band);color:#10223a}
+:root[data-theme=dark] .top{color:#e8f1fa}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .top{color:#e8f1fa}}
+.top h1{font-size:clamp(32px,5vw,48px);font-weight:700}
+.top p{max-width:62ch;margin:10px 0 22px;font-size:17px}
+form{display:flex;gap:10px;flex-wrap:wrap}
+input[type=text]{flex:1 1 320px;font:16px Inter,sans-serif;padding:14px 16px;border-radius:12px;border:2px solid transparent;background:#fff;color:#10223a;min-height:52px}
+input[type=text]:focus{outline:none;border-color:#10223a}
+button{font:600 16px Inter,sans-serif;min-height:48px;padding:0 22px;border-radius:12px;border:0;cursor:pointer}
+button:focus-visible{outline:3px solid var(--bad);outline-offset:2px}
+.go{background:#10223a;color:#fff}
+.ex{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;align-items:center;font-size:14px}
+.ex button{min-height:44px;padding:0 14px;font-size:14px;font-weight:500;background:rgba(255,255,255,.55);color:#10223a}
+.res{display:grid;grid-template-columns:minmax(0,260px) minmax(0,1fr);gap:clamp(20px,4vw,48px);align-items:start}
+@media(max-width:600px){.res{grid-template-columns:minmax(0,1fr)}}
+.gauge{position:relative;aspect-ratio:1;max-width:260px;width:100%;margin:0 auto}
+.gauge svg{width:100%;height:100%;transform:rotate(-90deg)}
+.gauge .v{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
+.gauge b{font:700 clamp(44px,8vw,60px)/1 Outfit,sans-serif}
+.gauge span{color:var(--soft);font-size:14px}
+#arc{transition:stroke-dashoffset .7s ease,stroke .3s}
+@media(prefers-reduced-motion:reduce){#arc{transition:none}}
+.verdict{font-size:clamp(26px,3.6vw,34px);margin-bottom:6px}
+.url{font-family:ui-monospace,Menlo,monospace;font-size:14px;background:var(--card);border:1px solid var(--line);padding:10px 12px;border-radius:10px;overflow-wrap:anywhere;margin:12px 0 18px}
+.url .h{background:var(--sky);color:#10223a;border-radius:4px;padding:0 3px}
+ul.chk{list-style:none;padding:0;margin:0;display:grid;gap:10px}
+.chk li{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:10px;align-items:start;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.dot{width:22px;height:22px;border-radius:50%;display:grid;place-content:center;font-size:13px;font-weight:700;color:#fff;margin-top:2px}
+.chk small{display:block;color:var(--soft);font-size:14px}
+.pts{font-weight:600;white-space:nowrap;font-size:14px}
+.empty{color:var(--soft);padding:24px 0}
+details{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:4px 20px;margin-top:8px}
+summary{cursor:pointer;font:600 20px Outfit,sans-serif;padding:14px 0;min-height:44px}
+details h3{font-size:18px;margin:18px 0 6px}
+details ul{padding-left:20px;margin:6px 0}
+a{color:inherit;text-underline-offset:3px}
+.note{color:var(--soft);font-size:14px;margin-top:20px}
+footer{color:var(--soft);font-size:14px}
+</style>
+</head>
+<body>
+
+<header class="band top">
+  <div class="wrap">
+    <h1>Ce lien est-il piégé&nbsp;?</h1>
+    <p>Colle un lien reçu par mail ou SMS. L'outil repère les signes classiques de phishing, sans jamais ouvrir le lien.</p>
+    <form id="f" autocomplete="off">
+      <label for="u" class="sr" style="position:absolute;left:-9999px">Lien à analyser</label>
+      <input type="text" id="u" placeholder="https://exemple.com/connexion" spellcheck="false">
+      <button class="go" type="submit">Analyser</button>
+    </form>
+    <div class="ex"><span>Exemples :</span><span id="exs" style="display:contents"></span></div>
+  </div>
+</header>
+
+<main class="band">
+  <div class="wrap">
+    <div class="res">
+      <div class="gauge" aria-live="polite">
+        <svg viewBox="0 0 120 120" aria-hidden="true">
+          <circle cx="60" cy="60" r="52" fill="none" stroke="var(--line)" stroke-width="12"/>
+          <circle id="arc" cx="60" cy="60" r="52" fill="none" stroke="var(--ok)" stroke-width="12" stroke-linecap="round" stroke-dasharray="326.7" stroke-dashoffset="326.7"/>
+        </svg>
+        <div class="v"><b id="score">–</b><span>score de risque / 100</span></div>
+      </div>
+      <div>
+        <h2 class="verdict" id="verdict">En attente d'un lien</h2>
+        <div id="out"><p class="empty">Colle un lien ci-dessus ou essaie un exemple.</p></div>
+      </div>
+    </div>
+
+    <details>
+      <summary>À propos de ce projet</summary>
+      <h3>Ce que fait l'appli</h3>
+      <p>Elle découpe une URL (protocole, domaine, chemin) et applique une dizaine de règles de détection inspirées des recommandations anti-phishing. Chaque règle ajoute des points au score de risque et explique pourquoi.</p>
+      <h3>L'actu qui l'a inspirée</h3>
+      <p>Selon le dossier « Cybersécurité : anticiper les menaces en 2026 » du Monde Informatique, les menaces restent à un niveau très élevé et se perfectionnent grâce à l'IA : les mails de phishing deviennent plus crédibles, donc il faut savoir lire le lien lui-même. <a href="https://www.lemondeinformatique.fr/les-dossiers/sommaire-lire-cybersecurite-anticiper-les-menaces-en-2026-279.html">Lire le dossier</a></p>
+      <h3>Technos et notions</h3>
+      <ul>
+        <li>HTML, CSS, JavaScript sans framework</li>
+        <li>API <code>URL</code> du navigateur pour découper une adresse</li>
+        <li>Expressions régulières (adresse IP, punycode, mots-clés)</li>
+        <li>Manipulation du DOM, SVG animé pour la jauge</li>
+        <li>Notions réseau : nom de domaine, sous-domaine, TLD, HTTPS</li>
+      </ul>
+      <h3>Compétences BTS SIO montrées</h3>
+      <ul>
+        <li>Développer une application web (SLAM)</li>
+        <li>Sensibiliser à la cybersécurité, protéger les données (bloc 3, commun)</li>
+      </ul>
+      <h3>Améliorations à coder toi-même</h3>
+      <ul>
+        <li>Ajouter une règle : détecter les caractères qui imitent des lettres (ex : « rn » pour « m »)</li>
+        <li>Garder un historique des 5 derniers liens analysés avec <code>localStorage</code></li>
+        <li>Analyser tous les liens d'un mail collé en entier</li>
+      </ul>
+    </details>
+    <p class="note">Outil pédagogique : un score bas ne garantit pas qu'un lien est sûr. En cas de doute, ne clique pas.</p>
+  </div>
+</main>
+
+<footer class="band"><div class="wrap">Portfolio #1 · Daniel Ciaba · BTS SIO</div></footer>
+
+<script>
+{
+// --- Données ---------------------------------------------------------
+// Marques souvent imitées dans le phishing (en France notamment)
+const MARQUES = ['paypal','amazon','laposte','ameli','impots','netflix','apple','microsoft','google','labanquepostale','bnpparibas','chronopost','colissimo','antai'];
+// Extensions de domaine très utilisées par les fraudeurs
+const TLD_RISQUES = ['zip','xyz','top','click','link','info','buzz','icu','cfd','sbs','live','support','work','rest'];
+// Services de raccourcissement d'URL : ils cachent la vraie destination
+const RACCOURCIS = ['bit.ly','tinyurl.com','t.co','goo.gl','is.gd','cutt.ly','ow.ly','rebrand.ly','shorturl.at'];
+// Mots typiques des pages de vol d'identifiants
+const MOTS = ['login','connexion','verify','verification','secure','securite','update','compte','account','password','motdepasse','paiement','payment','confirm','suspendu','colis','remboursement'];
+
+const EXEMPLES = [
+  ['Site normal','https://www.service-public.fr/particuliers/vosdroits'],
+  ['Faux colis','http://laposte-suivi-colis.top/livraison/paiement?id=88'],
+  ['Adresse IP','http://192.168.45.12/paypal/login.php'],
+  ['Domaine piège','https://ameli.fr.remboursement-securise.xyz/compte/verify'],
+];
+
+// --- Règles de détection ---------------------------------------------
+// Chaque règle reçoit l'objet URL et renvoie null (rien à signaler)
+// ou { titre, detail, points }
+const REGLES = [
+  u => u.protocol === 'http:' ? {titre:'Pas de HTTPS', detail:'La connexion n\'est pas chiffrée : tout ce que tu tapes peut être intercepté.', points:15} : null,
+  u => /^\d{1,3}(\.\d{1,3}){3}$/.test(u.hostname) ? {titre:'Adresse IP à la place d\'un nom', detail:'Les vrais sites utilisent un nom de domaine. Une IP brute cache souvent un serveur pirate.', points:30} : null,
+  u => u.hostname.includes('xn--') ? {titre:'Domaine en punycode', detail:'Le nom contient des caractères spéciaux qui peuvent imiter des lettres latines (attaque homographe).', points:25} : null,
+  u => u.username || u.password ? {titre:'Caractère @ dans l\'adresse', detail:'Tout ce qui est avant le @ est ignoré par le navigateur : c\'est un vieux piège pour tromper l\'œil.', points:30} : null,
+  u => RACCOURCIS.includes(u.hostname.replace(/^www\./,'')) ? {titre:'Lien raccourci', detail:'On ne voit pas la vraie destination. Utilise un service d\'« unshorten » avant de cliquer.', points:15} : null,
+  u => { const tld = u.hostname.split('.').pop();
+         return TLD_RISQUES.includes(tld) ? {titre:'Extension .'+tld+' à risque', detail:'Cette extension est bon marché et très utilisée dans les campagnes de phishing.', points:15} : null; },
+  u => { const n = u.hostname.split('.').length;
+         return n > 4 ? {titre:n-2+' niveaux de sous-domaines', detail:'Beaucoup de points dans le nom servent souvent à cacher le vrai domaine à la fin.', points:10} : null; },
+  u => { // Une marque connue apparaît, mais pas comme domaine principal
+         const parts = u.hostname.toLowerCase().split('.');
+         const principal = parts.slice(-2)[0] || '';
+         const reste = u.hostname.toLowerCase().replace(/[-.]/g,'');
+         const m = MARQUES.find(x => reste.includes(x) && principal !== x);
+         return m ? {titre:'Marque « '+m+' » imitée', detail:'Le nom de la marque est présent, mais le vrai domaine est « '+parts.slice(-2).join('.')+' ».', points:30} : null; },
+  u => { const tirets = (u.hostname.match(/-/g)||[]).length;
+         return tirets >= 2 ? {titre:tirets+' tirets dans le domaine', detail:'Les noms du type « suivi-colis-securise » sont typiques des faux sites.', points:10} : null; },
+  u => { const txt = (u.hostname+u.pathname+u.search).toLowerCase();
+         const trouves = MOTS.filter(m => txt.includes(m));
+         return trouves.length ? {titre:'Mots sensibles : '+trouves.slice(0,3).join(', '), detail:'Ces mots servent à créer de l\'urgence ou à demander tes identifiants.', points:Math.min(5*trouves.length,15)} : null; },
+  u => u.href.length > 100 ? {titre:'Lien très long ('+u.href.length+' caractères)', detail:'Une adresse très longue sert souvent à noyer la partie suspecte.', points:5} : null,
+];
+
+// --- Éléments de la page -----------------------------------------------
+const $ = id => document.getElementById(id);
+const arc = $('arc'), CIRC = 326.7;
+
+// Boutons d'exemples
+$('exs').innerHTML = EXEMPLES.map((e,i) => `<button type="button" data-i="${i}">${e[0]}</button>`).join('');
+$('exs').addEventListener('click', ev => {
+  const b = ev.target.closest('button'); if(!b) return;
+  $('u').value = EXEMPLES[b.dataset.i][1];
+  analyser();
+});
+
+// Échappe le texte avant de l'insérer en HTML (évite une faille XSS)
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+function analyser(){
+  let saisie = $('u').value.trim();
+  if(!saisie){ return; }
+  // Si l'utilisateur oublie http://, on l'ajoute pour pouvoir découper l'URL
+  if(!/^[a-z]+:\/\//i.test(saisie)) saisie = 'http://' + saisie;
+  let u;
+  try { u = new URL(saisie); }
+  catch(e){
+    afficher(null, [], 'Lien invalide');
+    $('out').innerHTML = '<p class="empty">Ce texte ne ressemble pas à une adresse web.</p>';
+    return;
+  }
+  const alertes = REGLES.map(r => r(u)).filter(Boolean);
+  const score = Math.min(100, alertes.reduce((t,a) => t + a.points, 0));
+  afficher(u, alertes, score);
+}
+
+function afficher(u, alertes, score){
+  if(typeof score !== 'number'){ $('score').textContent='–'; $('verdict').textContent=score; arc.style.strokeDashoffset=CIRC; return; }
+  // Couleur et verdict selon le score
+  const niv = score >= 50 ? ['var(--bad)','Très suspect, ne clique pas'] :
+              score >= 20 ? ['var(--mid)','Prudence, plusieurs signaux'] :
+                            ['var(--ok)','Aucun signal majeur'];
+  $('score').textContent = score;
+  $('verdict').textContent = niv[1];
+  arc.style.stroke = niv[0];
+  arc.style.strokeDashoffset = CIRC * (1 - Math.max(score,3)/100);
+
+  // URL avec le vrai domaine principal surligné
+  const host = u.hostname, principal = host.split('.').slice(-2).join('.');
+  const debut = host.slice(0, host.length - principal.length);
+  const urlHtml = esc(u.protocol+'//') + esc(debut) + '<span class="h">'+esc(principal)+'</span>' + esc(u.pathname+u.search);
+
+  const liste = alertes.length
+    ? '<ul class="chk">' + alertes.sort((a,b)=>b.points-a.points).map(a => `
+        <li><span class="dot" style="background:${a.points>=25?'var(--bad)':a.points>=10?'var(--mid)':'var(--soft)'}">!</span>
+        <div><strong>${esc(a.titre)}</strong><small>${esc(a.detail)}</small></div>
+        <span class="pts">+${a.points}</span></li>`).join('') + '</ul>'
+    : '<p class="empty">Aucune règle déclenchée. Vérifie quand même que le domaine surligné est bien celui que tu attends.</p>';
+
+  $('out').innerHTML = '<div class="url">' + urlHtml + '</div><p style="margin:0 0 12px;color:var(--soft);font-size:14px">En bleu : le vrai domaine, c\'est lui qui compte.</p>' + liste;
+}
+
+$('f').addEventListener('submit', e => { e.preventDefault(); analyser(); });
+
+// Démarre avec un exemple pour que la page soit parlante dès l'ouverture
+$('u').value = EXEMPLES[3][1];
+analyser();
+}
+</script>
+</body>
+</html>
