@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Portfolio #3 — Décodeur IPv6</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@500;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Mise en page : une colonne « console réseau » — saisie en haut, résultats en grille, outil MAC dessous */
+:root {
+  --bg: #f3f7fa;
+  --surface: #ffffff;
+  --ink: #10223a;
+  --muted: #56677d;
+  --line: #d5e0ea;
+  --accent: #1f8fcf;          /* bleu ciel du portfolio, assombri pour le contraste */
+  --accent-soft: #e2f2fb;
+  --net: #1f8fcf;             /* bits du préfixe (partie réseau) */
+  --host: #e7a63b;            /* bits de l'identifiant d'interface */
+  --ok: #1f8a5b;
+  --bad: #c0392b;
+  --font-display: "Sora", "Segoe UI", system-ui, sans-serif;
+  --font-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0c1622; --surface: #13202f; --ink: #e4edf6; --muted: #93a6bb; --line: #24364a;
+    --accent: #4fb3e8; --accent-soft: #15324a; --net: #4fb3e8; --host: #f0b65a;
+    --ok: #4cc38a; --bad: #ef6f61; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0c1622; --surface: #13202f; --ink: #e4edf6; --muted: #93a6bb; --line: #24364a;
+  --accent: #4fb3e8; --accent-soft: #15324a; --net: #4fb3e8; --host: #f0b65a;
+  --ok: #4cc38a; --bad: #ef6f61; color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--bg); color: var(--ink);
+  font-family: var(--font-body); font-size: 15px; line-height: 1.55;
+}
+.wrap {
+  max-width: 960px; margin: 0 auto;
+  padding-block: 28px 40px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: grid; gap: 22px;
+}
+header { display: grid; gap: 6px; }
+.eyebrow { font-family: var(--font-mono); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
+h1 { font-family: var(--font-display); font-size: clamp(26px, 5vw, 38px); line-height: 1.1; margin: 0; text-wrap: balance; }
+h2 { font-family: var(--font-display); font-size: 18px; margin: 0; }
+.lead { color: var(--muted); max-width: 62ch; margin: 0; }
+
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 18px; display: grid; gap: 14px; min-width: 0; }
+
+/* Zone de saisie */
+label { font-weight: 600; font-size: 14px; }
+.input-row { display: flex; gap: 8px; flex-wrap: wrap; }
+input[type="text"] {
+  flex: 1 1 260px; min-width: 0;
+  font-family: var(--font-mono); font-size: 16px;
+  padding: 11px 12px; border-radius: 8px; border: 1px solid var(--line);
+  background: var(--bg); color: var(--ink);
+}
+input[type="text"]:focus-visible, button:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+button {
+  font: 600 14px var(--font-body); cursor: pointer;
+  padding: 10px 16px; border-radius: 8px; border: 1px solid var(--accent);
+  background: var(--accent); color: #fff;
+}
+.chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.chips span { font-size: 13px; color: var(--muted); margin-right: 4px; }
+.chip {
+  font: 500 12.5px var(--font-mono); padding: 4px 9px; border-radius: 999px;
+  background: var(--accent-soft); color: var(--ink); border: 1px solid transparent;
+}
+.chip:hover { border-color: var(--accent); }
+.msg { font-size: 14px; margin: 0; }
+.msg.err { color: var(--bad); font-weight: 500; }
+
+/* Badge du type d'adresse */
+.verdict { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.badge { font: 600 13px var(--font-body); padding: 4px 10px; border-radius: 6px; color: #fff; background: var(--accent); }
+.badge.global { background: var(--ok); }
+.badge.special { background: var(--host); color: #10223a; }
+.verdict p { margin: 0; color: var(--muted); font-size: 14px; flex: 1 1 260px; min-width: 0; }
+
+/* Lignes label / valeur */
+.rows { display: grid; gap: 0; margin: 0; }
+.row { display: grid; grid-template-columns: 190px 1fr auto; gap: 12px; align-items: center; padding: 9px 0; border-top: 1px solid var(--line); }
+.row:first-child { border-top: 0; }
+.row dt { color: var(--muted); font-size: 13.5px; }
+.row dd { margin: 0; font-family: var(--font-mono); font-size: 14px; overflow-wrap: anywhere; min-width: 0; font-variant-numeric: tabular-nums; }
+.copy { font: 500 12px var(--font-body); padding: 4px 8px; background: transparent; color: var(--accent); border: 1px solid var(--line); }
+
+/* Visualisation des 128 bits */
+.bits-scroll { overflow-x: auto; }
+.bits { display: grid; grid-template-columns: repeat(8, minmax(64px, 1fr)); gap: 6px; min-width: 560px; }
+.group { display: grid; gap: 4px; text-align: center; }
+.group .hex { font: 500 13px var(--font-mono); }
+.group .cells { display: grid; grid-template-columns: repeat(16, 1fr); gap: 1px; }
+.cell { height: 16px; border-radius: 2px; background: var(--host); opacity: .35; }
+.cell.one { opacity: 1; }
+.cell.net { background: var(--net); }
+.legend { display: flex; gap: 16px; flex-wrap: wrap; font-size: 13px; color: var(--muted); }
+.legend i { display: inline-block; width: 12px; height: 12px; border-radius: 2px; vertical-align: -1px; margin-right: 6px; }
+
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; }
+.stat-list { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.stat-list li { display: grid; grid-template-columns: 64px 1fr; gap: 10px; align-items: baseline; }
+.stat-list b { font: 700 22px var(--font-display); color: var(--accent); font-variant-numeric: tabular-nums; }
+.small { font-size: 13px; color: var(--muted); margin: 0; }
+a { color: var(--accent); }
+
+details.about { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 0 18px; }
+details.about summary { cursor: pointer; padding: 16px 0; font: 700 16px var(--font-display); }
+details.about[open] summary { border-bottom: 1px solid var(--line); }
+.about-body { padding-block: 8px 18px; display: grid; gap: 6px; max-width: 70ch; }
+.about-body h3 { font: 600 14.5px var(--font-body); margin: 12px 0 0; color: var(--accent); }
+.about-body p, .about-body ul { margin: 0; }
+.about-body ul { padding-left: 20px; }
+
+footer { text-align: center; font: 500 13px var(--font-mono); color: var(--muted); padding-top: 6px; }
+
+@media (max-width: 720px) {
+  .two { grid-template-columns: 1fr; }
+  .row { grid-template-columns: 1fr auto; }
+  .row dt { grid-column: 1 / -1; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .cell { transition: opacity .2s, background-color .2s; }
+}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header>
+    <div class="eyebrow">Outil réseau · IPv6</div>
+    <h1>Décodeur d'adresses IPv6</h1>
+    <p class="lead">Colle une adresse IPv6 (avec ou sans préfixe /n). L'outil la vérifie, l'écrit en forme longue et courte, indique son type et sépare la partie réseau de l'identifiant d'interface.</p>
+  </header>
+
+  <!-- 1. Saisie -->
+  <section class="panel" aria-labelledby="t-saisie">
+    <label id="t-saisie" for="addr">Adresse IPv6 à analyser</label>
+    <form class="input-row" id="form">
+      <input type="text" id="addr" value="2001:db8:acad:1:21a:2bff:fe3c:4d5e/64" autocomplete="off" spellcheck="false" aria-describedby="erreur">
+      <button type="submit">Analyser</button>
+    </form>
+    <div class="chips" id="exemples"><span>Exemples :</span></div>
+    <p class="msg err" id="erreur" role="alert" hidden></p>
+  </section>
+
+  <!-- 2. Résultats -->
+  <section class="panel" id="resultats" aria-labelledby="t-res">
+    <h2 id="t-res">Résultat</h2>
+    <div class="verdict"><span class="badge" id="badge">—</span><p id="explication"></p></div>
+    <dl class="rows" id="lignes"></dl>
+  </section>
+
+  <!-- 3. Les 128 bits -->
+  <section class="panel" aria-labelledby="t-bits">
+    <h2 id="t-bits">Les 128 bits, groupe par groupe</h2>
+    <div class="bits-scroll"><div class="bits" id="bits"></div></div>
+    <div class="legend">
+      <span><i style="background:var(--net)"></i>Préfixe (réseau)</span>
+      <span><i style="background:var(--host)"></i>Identifiant d'interface (hôte)</span>
+      <span>Case pleine = bit à 1, case pâle = bit à 0</span>
+    </div>
+  </section>
+
+  <div class="two">
+    <!-- 4. Générateur MAC → EUI-64 -->
+    <section class="panel" aria-labelledby="t-mac">
+      <h2 id="t-mac">Adresse MAC → lien local (EUI-64)</h2>
+      <p class="small">Sans DHCPv6, une machine peut fabriquer son identifiant à partir de sa carte réseau : on coupe la MAC en deux, on insère FF:FE au milieu et on inverse le 7ᵉ bit.</p>
+      <label for="mac">Adresse MAC</label>
+      <form class="input-row" id="form-mac">
+        <input type="text" id="mac" value="00:1A:2B:3C:4D:5E" autocomplete="off" spellcheck="false">
+        <button type="submit">Convertir</button>
+      </form>
+      <dl class="rows" id="lignes-mac"></dl>
+    </section>
+
+    <!-- 5. Chiffres de la veille -->
+    <section class="panel" aria-labelledby="t-chiffres">
+      <h2 id="t-chiffres">IPv6 en France (Arcep, 2026)</h2>
+      <ul class="stat-list">
+        <li><b>94 %</b><span>des clients fixe grand public ont IPv6 activé fin 2025.</span></li>
+        <li><b>83 %</b><span>des clients mobiles grand public, +13 points en un an.</span></li>
+        <li><b>38 %</b><span>seulement des sites web sont joignables en IPv6.</span></li>
+        <li><b>8 %</b><span>des sites en .gouv.fr répondent en IPv6.</span></li>
+      </ul>
+      <p class="small">Source : <a href="https://www.arcep.fr/cartes-et-donnees/nos-publications-chiffrees/transition-ipv6/barometre-annuel-de-la-transition-vers-ipv6-en-france.html" target="_blank" rel="noopener">baromètre annuel de la transition vers IPv6, Arcep</a>.</p>
+    </section>
+  </div>
+
+  <!-- 6. À propos -->
+  <details class="about">
+    <summary>À propos de ce projet</summary>
+    <div class="about-body">
+      <h3>Ce que fait l'appli</h3>
+      <p>Elle valide une adresse IPv6, la donne en forme complète (8 groupes de 4 chiffres hexadécimaux) et en forme compressée selon la RFC 5952, reconnaît son type (globale, lien local, ULA, multicast, bouclage, documentation…), calcule l'adresse réseau, la plage et le nombre d'adresses pour un préfixe donné, et repère un identifiant EUI-64 pour retrouver la MAC d'origine. Un second outil fait le chemin inverse : MAC vers adresse de lien local.</p>
+      <h3>L'actu qui l'a inspirée</h3>
+      <p>Le baromètre 2026 de l'Arcep montre que 94 % des clients fixe et 83 % des clients mobiles grand public ont IPv6 activé, alors que seuls 38 % des sites web sont joignables en IPv6. Un article du 18 novembre 2026 rappelle aussi que l'IPv4 se fait rare et chère. Un technicien doit donc savoir lire une adresse IPv6 aussi vite qu'une IPv4.<br>
+      Sources : <a href="https://www.arcep.fr/cartes-et-donnees/nos-publications-chiffrees/transition-ipv6/barometre-annuel-de-la-transition-vers-ipv6-en-france.html" target="_blank" rel="noopener">Arcep, baromètre IPv6</a> · <a href="https://www.ip-dediee.com/actualites/ipv6-france-ip-dediee.html" target="_blank" rel="noopener">ip-dediee.com, 18/11/2026</a></p>
+      <h3>Technos et notions</h3>
+      <ul>
+        <li>HTML, CSS (grille, mode sombre, responsive), JavaScript sans framework.</li>
+        <li>BigInt pour manipuler un nombre de 128 bits, opérations bit à bit (ET, OU, décalages) et masque de préfixe.</li>
+        <li>Adressage IPv6 : notation hexadécimale, règle du « :: », préfixe /n, types d'adresses, EUI-64 et SLAAC.</li>
+      </ul>
+      <h3>Compétences BTS SIO montrées</h3>
+      <ul>
+        <li>Bloc 1 : mettre à disposition un service informatique, se tenir informé (veille).</li>
+        <li>SISR : concevoir un plan d'adressage, comprendre la configuration d'un réseau.</li>
+        <li>SLAM : valider des saisies, écrire des fonctions testables, produire une interface claire.</li>
+      </ul>
+      <h3>Améliorations possibles</h3>
+      <ul>
+        <li>Découper un préfixe en sous-réseaux (/48 → /64) et lister les premiers.</li>
+        <li>Ajouter un mode quiz pour s'entraîner à compresser ou reconnaître des adresses.</li>
+        <li>Faire la même chose pour l'IPv4 et comparer les deux côte à côte.</li>
+      </ul>
+    </div>
+  </details>
+
+  <footer>Portfolio #3 · Daniel Ciaba · BTS SIO</footer>
+</div>
+
+<script>
+"use strict";
+
+/* ==========================================================
+   1. Outils de base : lecture et écriture d'une adresse IPv6
+   Une adresse IPv6 = 128 bits. On la stocke dans un BigInt
+   (un entier JavaScript sans limite de taille).
+   ========================================================== */
+
+const MASQUE_128 = (1n << 128n) - 1n;   // 128 bits à 1
+
+/**
+ * Transforme le texte saisi en { valeur: BigInt, prefixe: nombre ou null }.
+ * Lance une erreur avec un message clair si l'adresse est invalide.
+ */
+function lireAdresse(texte) {
+  let saisie = texte.trim().toLowerCase();
+  if (saisie === "") throw new Error("Saisis une adresse, par exemple 2001:db8::1/64.");
+
+  // Séparer le préfixe éventuel (ex : /64)
+  let prefixe = null;
+  if (saisie.includes("/")) {
+    const morceaux = saisie.split("/");
+    if (morceaux.length !== 2 || !/^\d{1,3}$/.test(morceaux[1])) {
+      throw new Error("Le préfixe doit être un nombre après « / », par exemple /64.");
+    }
+    prefixe = Number(morceaux[1]);
+    if (prefixe > 128) throw new Error("Le préfixe va de /0 à /128 (une IPv6 fait 128 bits).");
+    saisie = morceaux[0];
+  }
+
+  // Cas particulier : une IPv4 à la fin (ex : ::ffff:192.0.2.10)
+  const ipv4 = saisie.match(/(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
+  if (ipv4) {
+    const octets = ipv4.slice(1).map(Number);
+    if (octets.some(o => o > 255)) throw new Error("La partie IPv4 contient un nombre supérieur à 255.");
+    const g1 = ((octets[0] << 8) | octets[1]).toString(16);
+    const g2 = ((octets[2] << 8) | octets[3]).toString(16);
+    saisie = saisie.slice(0, ipv4.index) + g1 + ":" + g2;
+  }
+
+  // Le « :: » remplace une suite de groupes à zéro : il ne peut apparaître qu'une fois
+  const nbDoublePoints = saisie.split("::").length - 1;
+  if (nbDoublePoints > 1) throw new Error("« :: » ne peut apparaître qu'une seule fois dans une adresse.");
+
+  let groupes;
+  if (nbDoublePoints === 1) {
+    const [gauche, droite] = saisie.split("::");
+    const g = gauche ? gauche.split(":") : [];
+    const d = droite ? droite.split(":") : [];
+    const manquants = 8 - g.length - d.length;
+    if (manquants < 1) throw new Error("Trop de groupes : avec « :: » il en faut moins de 8 écrits.");
+    groupes = [...g, ...Array(manquants).fill("0"), ...d];
+  } else {
+    groupes = saisie.split(":");
+    if (groupes.length !== 8) throw new Error(`Il faut 8 groupes séparés par « : » (ici ${groupes.length}), ou utiliser « :: ».`);
+  }
+
+  // Chaque groupe : 1 à 4 chiffres hexadécimaux (0-9, a-f)
+  let valeur = 0n;
+  for (const groupe of groupes) {
+    if (!/^[0-9a-f]{1,4}$/.test(groupe)) {
+      throw new Error(`« ${groupe || "(vide)"} » n'est pas un groupe valide : 1 à 4 caractères parmi 0-9 et a-f.`);
+    }
+    valeur = (valeur << 16n) | BigInt(parseInt(groupe, 16));
+  }
+  return { valeur, prefixe };
+}
+
+/** Découpe le BigInt en tableau de 8 nombres de 16 bits. */
+function enGroupes(valeur) {
+  const g = [];
+  for (let i = 7; i >= 0; i--) g.push(Number((valeur >> BigInt(i * 16)) & 0xffffn));
+  return g;
+}
+
+/** Forme complète : 8 groupes de 4 chiffres. */
+function formeLongue(valeur) {
+  return enGroupes(valeur).map(n => n.toString(16).padStart(4, "0")).join(":");
+}
+
+/**
+ * Forme compressée selon la RFC 5952 :
+ * - on enlève les zéros en tête de chaque groupe,
+ * - on remplace la plus longue suite (au moins 2) de groupes à 0 par « :: ».
+ */
+function formeCourte(valeur) {
+  const g = enGroupes(valeur);
+  let meilleurDebut = -1, meilleureLongueur = 0;
+  for (let i = 0; i < 8; ) {
+    if (g[i] === 0) {
+      let j = i;
+      while (j < 8 && g[j] === 0) j++;
+      if (j - i > meilleureLongueur) { meilleurDebut = i; meilleureLongueur = j - i; }
+      i = j;
+    } else i++;
+  }
+  const hex = g.map(n => n.toString(16));
+  if (meilleureLongueur < 2) return hex.join(":");
+  const gauche = hex.slice(0, meilleurDebut).join(":");
+  const droite = hex.slice(meilleurDebut + meilleureLongueur).join(":");
+  return gauche + "::" + droite;
+}
+
+/** Masque de préfixe : les n premiers bits à 1. */
+function masque(n) {
+  return n === 0 ? 0n : (MASQUE_128 << BigInt(128 - n)) & MASQUE_128;
+}
+
+/* ==========================================================
+   2. Reconnaître le type d'adresse
+   On teste les plages de la plus précise à la plus large.
+   ========================================================== */
+const TYPES = [
+  { reseau: "::", n: 128, nom: "Non spécifiée", classe: "special", texte: "Adresse « vide » utilisée par une machine qui n'a pas encore d'adresse (équivalent de 0.0.0.0)." },
+  { reseau: "::1", n: 128, nom: "Bouclage (loopback)", classe: "special", texte: "La machine elle-même, comme 127.0.0.1 en IPv4. Ne sort jamais sur le réseau." },
+  { reseau: "::ffff:0:0", n: 96, nom: "IPv4 mappée", classe: "special", texte: "Une adresse IPv4 écrite au format IPv6, utilisée par les applications double pile." },
+  { reseau: "2001:db8::", n: 32, nom: "Documentation", classe: "special", texte: "Plage réservée aux exemples et aux cours (RFC 3849). Elle n'est jamais routée sur Internet." },
+  { reseau: "fe80::", n: 10, nom: "Lien local", classe: "", texte: "Valable uniquement sur le lien (le switch, le VLAN). Chaque interface IPv6 en a une, créée automatiquement." },
+  { reseau: "fc00::", n: 7, nom: "Unique locale (ULA)", classe: "", texte: "Adresse privée, l'équivalent de 192.168.x.x : utilisable en entreprise mais non routée sur Internet." },
+  { reseau: "ff00::", n: 8, nom: "Multicast", classe: "special", texte: "Envoi à un groupe de machines. IPv6 n'a pas de broadcast : ff02::1 joue ce rôle sur le lien local." },
+  { reseau: "2000::", n: 3, nom: "Globale (unicast)", classe: "global", texte: "Adresse publique, routée sur Internet. C'est celle que donnent les box et les hébergeurs." },
+];
+// On convertit les réseaux texte en BigInt une seule fois
+TYPES.forEach(t => { t.valeur = lireAdresse(t.reseau).valeur; });
+
+function typeDe(valeur) {
+  for (const t of TYPES) {
+    if ((valeur & masque(t.n)) === t.valeur) return t;
+  }
+  return { nom: "Réservée / non attribuée", classe: "special", texte: "Cette plage n'est pas utilisée pour des machines aujourd'hui." };
+}
+
+/* ==========================================================
+   3. EUI-64 : identifiant fabriqué à partir de l'adresse MAC
+   ========================================================== */
+
+/** Si l'identifiant d'interface contient ff:fe au milieu, on retrouve la MAC. */
+function macDepuisEui64(valeur) {
+  const iid = valeur & ((1n << 64n) - 1n);              // 64 derniers bits
+  const octets = [];
+  for (let i = 7; i >= 0; i--) octets.push(Number((iid >> BigInt(i * 8)) & 0xffn));
+  if (octets[3] !== 0xff || octets[4] !== 0xfe) return null;
+  octets[0] ^= 0x02;                                     // on ré-inverse le bit U/L
+  return [0, 1, 2, 5, 6, 7].map(i => octets[i].toString(16).padStart(2, "0")).join(":").toUpperCase();
+}
+
+/** MAC → identifiant EUI-64 (4 groupes de 16 bits). */
+function eui64DepuisMac(texte) {
+  const propre = texte.trim().replace(/[-:.\s]/g, "").toLowerCase();
+  if (!/^[0-9a-f]{12}$/.test(propre)) throw new Error("Une MAC fait 12 chiffres hexadécimaux, par exemple 00:1A:2B:3C:4D:5E.");
+  const o = propre.match(/../g).map(h => parseInt(h, 16));
+  o[0] ^= 0x02;                                          // inversion du 7e bit (universel/local)
+  const octets = [o[0], o[1], o[2], 0xff, 0xfe, o[3], o[4], o[5]];
+  let iid = 0n;
+  octets.forEach(b => { iid = (iid << 8n) | BigInt(b); });
+  return iid;
+}
+
+/* ==========================================================
+   4. Affichage
+   ========================================================== */
+const $ = id => document.getElementById(id);
+
+/** Formate un grand nombre avec des espaces (2^64 = 18 446 744 073 709 551 616). */
+function grandNombre(n) {
+  return n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+}
+
+/** Remplit une liste <dl> avec des lignes [libellé, valeur, copiable?]. */
+function remplirLignes(dl, lignes) {
+  dl.innerHTML = "";
+  for (const [libelle, valeur, copiable] of lignes) {
+    const row = document.createElement("div");
+    row.className = "row";
+    const dt = document.createElement("dt"); dt.textContent = libelle;
+    const dd = document.createElement("dd"); dd.textContent = valeur;
+    row.append(dt, dd);
+    if (copiable) {
+      const b = document.createElement("button");
+      b.type = "button"; b.className = "copy"; b.textContent = "Copier";
+      b.addEventListener("click", () => copier(valeur, b));
+      row.append(b);
+    } else row.append(document.createElement("span"));
+    dl.append(row);
+  }
+}
+
+function copier(texte, bouton) {
+  const ok = () => { bouton.textContent = "Copié"; setTimeout(() => (bouton.textContent = "Copier"), 1200); };
+  if (navigator.clipboard) navigator.clipboard.writeText(texte).then(ok).catch(() => {});
+}
+
+/** Dessine les 128 bits : couleur réseau pour le préfixe, couleur hôte pour le reste. */
+function dessinerBits(valeur, prefixe) {
+  const zone = $("bits");
+  zone.innerHTML = "";
+  const limite = prefixe === null ? 64 : prefixe;        // sans préfixe : on montre le /64 standard
+  enGroupes(valeur).forEach((g, indexGroupe) => {
+    const bloc = document.createElement("div"); bloc.className = "group";
+    const hex = document.createElement("div"); hex.className = "hex"; hex.textContent = g.toString(16).padStart(4, "0");
+    const cells = document.createElement("div"); cells.className = "cells";
+    for (let b = 15; b >= 0; b--) {
+      const position = indexGroupe * 16 + (15 - b);
+      const c = document.createElement("div");
+      c.className = "cell" + (position < limite ? " net" : "") + ((g >> b) & 1 ? " one" : "");
+      cells.append(c);
+    }
+    bloc.append(hex, cells);
+    zone.append(bloc);
+  });
+}
+
+function analyser() {
+  const erreur = $("erreur");
+  try {
+    const { valeur, prefixe } = lireAdresse($("addr").value);
+    erreur.hidden = true;
+    $("resultats").hidden = false;
+
+    const type = typeDe(valeur);
+    $("badge").textContent = type.nom;
+    $("badge").className = "badge " + type.classe;
+    $("explication").textContent = type.texte;
+
+    const lignes = [
+      ["Forme compressée", formeCourte(valeur) + (prefixe !== null ? "/" + prefixe : ""), true],
+      ["Forme complète", formeLongue(valeur), true],
+    ];
+    if (prefixe !== null) {
+      const reseau = valeur & masque(prefixe);
+      const derniere = reseau | (~masque(prefixe) & MASQUE_128);
+      const nbAdresses = 1n << BigInt(128 - prefixe);
+      lignes.push(["Adresse réseau", formeCourte(reseau) + "/" + prefixe, true]);
+      lignes.push(["Première adresse", formeCourte(reseau), false]);
+      lignes.push(["Dernière adresse", formeCourte(derniere), false]);
+      lignes.push(["Nombre d'adresses", "2^" + (128 - prefixe) + " = " + grandNombre(nbAdresses), false]);
+      if (prefixe <= 64) lignes.push(["Sous-réseaux /64 possibles", grandNombre(1n << BigInt(64 - prefixe)), false]);
+    }
+    lignes.push(["Identifiant d'interface", formeLongue(valeur).split(":").slice(4).join(":"), false]);
+    const mac = macDepuisEui64(valeur);
+    lignes.push(["Format EUI-64 ?", mac ? "Oui, MAC d'origine : " + mac : "Non (aléatoire, DHCPv6 ou manuel)", false]);
+    remplirLignes($("lignes"), lignes);
+    dessinerBits(valeur, prefixe);
+  } catch (e) {
+    erreur.textContent = e.message;
+    erreur.hidden = false;
+  }
+}
+
+function convertirMac() {
+  try {
+    const iid = eui64DepuisMac($("mac").value);
+    const lienLocal = lireAdresse("fe80::").valeur | iid;
+    const iidTexte = formeLongue(iid).split(":").slice(4).join(":");
+    remplirLignes($("lignes-mac"), [
+      ["Identifiant EUI-64", iidTexte, false],
+      ["Adresse de lien local", formeCourte(lienLocal), true],
+    ]);
+  } catch (e) {
+    remplirLignes($("lignes-mac"), [["Erreur", e.message, false]]);
+  }
+}
+
+/* Boutons d'exemples : un clic remplit le champ et lance l'analyse */
+const EXEMPLES = ["2001:db8:acad:1:21a:2bff:fe3c:4d5e/64", "fe80::1", "::1", "fd12:3456:789a::/48", "ff02::1", "::ffff:192.0.2.10", "2a01:cb08:0:0:0:0:0:1/56"];
+EXEMPLES.forEach(ex => {
+  const b = document.createElement("button");
+  b.type = "button"; b.className = "chip"; b.textContent = ex;
+  b.addEventListener("click", () => { $("addr").value = ex; analyser(); });
+  $("exemples").append(b);
+});
+
+$("form").addEventListener("submit", e => { e.preventDefault(); analyser(); });
+$("form-mac").addEventListener("submit", e => { e.preventDefault(); convertirMac(); });
+
+// Au chargement : on montre directement un exemple analysé
+analyser();
+convertirMac();
+</script>
+
+</body>
+</html>
